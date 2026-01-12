@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI智能政企瞭望舆情数据采集与分析系统 - {% block title %}后台管理{% endblock %}</title>
-    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -56,6 +56,7 @@
                 mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
             }
             .bg-grid {
+                background-color: #0f172a;
                 background-size: 20px 20px;
                 background-image: 
                     linear-gradient(to right, rgba(14, 165, 233, 0.1) 1px, transparent 1px),
@@ -140,7 +141,7 @@
                     <a class="flex items-center px-3 py-3 rounded-lg text-sm font-medium {% if request.path == '/crawler' %}nav-item-active{% else %}text-gray-400 hover:bg-dark-lighter hover:text-gray-200 transition-colors{% endif %}" href="/crawler">
                         <i class="fas fa-spider w-5 h-5 mr-3"></i>
                         <span>爬虫管理</span>
-                    </a>                    <a class="flex items-center px-3 py-3 rounded-lg text-sm font-medium {% if request.path == '/data-management' %}nav-item-active{% else %}text-gray-400 hover:bg-dark-lighter hover:text-gray-200 transition-colors{% endif %}" href="/data-management">
+                    </a>                    <a class="flex items-center px-3 py-3 rounded-lg text-sm font-medium {% if request.path == '/collection/data-management' %}nav-item-active{% else %}text-gray-400 hover:bg-dark-lighter hover:text-gray-200 transition-colors{% endif %}" href="/collection/data-management">
                         <i class="fas fa-table w-5 h-5 mr-3"></i>
                         <span>数据管理</span>
                     </a>                    <a class="flex items-center px-3 py-3 rounded-lg text-sm font-medium {% if request.path == '/deep' %}nav-item-active{% else %}text-gray-400 hover:bg-dark-lighter hover:text-gray-200 transition-colors{% endif %}" href="/deep">
@@ -156,11 +157,11 @@
                         <i class="fas fa-cubes w-5 h-5 mr-3"></i>
                         <span>AI模型管理</span>
                     </a>
-                    <a class="flex items-center px-3 py-3 rounded-lg text-sm font-medium text-gray-400 hover:bg-dark-lighter hover:text-gray-200 transition-colors" href="#">
+                    <a class="flex items-center px-3 py-3 rounded-lg text-sm font-medium {% if request.path == '/ai/analysis-report' %}nav-item-active{% else %}text-gray-400 hover:bg-dark-lighter hover:text-gray-200 transition-colors{% endif %}" href="/ai/analysis-report">
                         <i class="fas fa-file-alt w-5 h-5 mr-3"></i>
                         <span>AI分析与报告</span>
                     </a>
-                    <a class="flex items-center px-3 py-3 rounded-lg text-sm font-medium text-gray-400 hover:bg-dark-lighter hover:text-gray-200 transition-colors" href="#">
+                    <a class="flex items-center px-3 py-3 rounded-lg text-sm font-medium text-gray-400 hover:bg-dark-lighter hover:text-gray-200 transition-colors" href="/digital-screen" target="_blank">
                         <i class="fas fa-chart-line w-5 h-5 mr-3"></i>
                         <span>AI数智大屏</span>
                     </a>
@@ -222,7 +223,7 @@
             <!-- 内容滚动区域 -->
             <div class="flex-1 overflow-y-auto bg-grid p-4 md:p-6">
                 {% block content %}
-                {% if request.path == '/collection' %}
+                {% if request.path == '/collection' or request.path == '/collection/' %}
                 <!-- 采集管理页面内容部分 -->
                 <div class="space-y-6" id="collection-management-page">
                     <!-- 页面标题 -->
@@ -274,17 +275,20 @@
                     <!-- 采集结果橱窗列表 -->
                     <div class="section bg-dark-light rounded-xl p-5 border border-dark-lighter">
                         <div class="flex justify-between items-center mb-4">
-                            <h2 class="text-xl font-semibold text-white">采集结果</h2>
-                            <div class="flex items-center space-x-3">
-                                <div class="flex items-center">
-                                    <input type="checkbox" id="select-all-checkbox" class="mr-2">
-                                    <label for="select-all-checkbox" class="text-sm text-gray-300 cursor-pointer">全选</label>
+                                <h2 class="text-xl font-semibold text-white">采集结果</h2>
+                                <div class="flex items-center space-x-3">
+                                    <div class="flex items-center">
+                                        <input type="checkbox" id="select-all-checkbox" class="mr-2">
+                                        <label for="select-all-checkbox" class="text-sm text-gray-300 cursor-pointer">全选</label>
+                                    </div>
+                                    <button id="save-selected" class="px-4 py-2 bg-secondary hover:bg-secondary/90 text-sm font-medium rounded-lg transition-colors flex items-center">
+                                        <i class="fas fa-save mr-2"></i>保存选中
+                                    </button>
+                                    <button id="deep-collection-btn" class="px-4 py-2 bg-accent hover:bg-accent/90 text-sm font-medium rounded-lg transition-colors flex items-center">
+                                        <i class="fas fa-search-plus mr-2"></i>深度采集
+                                    </button>
                                 </div>
-                                <button id="save-selected" class="px-4 py-2 bg-secondary hover:bg-secondary/90 text-sm font-medium rounded-lg transition-colors flex items-center">
-                                    <i class="fas fa-save mr-2"></i>保存选中
-                                </button>
                             </div>
-                        </div>
                         <div id="collection-results" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             <!-- 采集结果将通过JavaScript动态填充 -->
                             <div id="results-placeholder" class="col-span-full flex flex-col items-center justify-center py-12 text-gray-400">
@@ -322,6 +326,35 @@
                     <div class="flex items-center">
                         <i id="message-icon" class="fas mr-2"></i>
                         <span id="message-text" class="text-sm font-medium"></span>
+                    </div>
+                </div>
+
+                <!-- 深度采集进度弹窗 -->
+                <div id="deep-collection-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+                    <div class="bg-dark-light rounded-xl border border-dark-lighter w-full max-w-md">
+                        <div class="p-4 border-b border-dark-lighter flex justify-between items-center">
+                            <h3 class="text-lg font-semibold text-white">深度采集</h3>
+                            <button onclick="closeDeepCollectionModal()" class="text-gray-400 hover:text-white">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div class="p-6 space-y-4">
+                            <div class="space-y-2">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm font-medium text-gray-300">采集进度</span>
+                                    <span id="progress-percentage" class="text-sm font-medium text-primary">0%</span>
+                                </div>
+                                <div class="w-full bg-dark rounded-full h-2.5">
+                                    <div id="progress-bar" class="bg-primary h-2.5 rounded-full" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            <p id="progress-status" class="text-sm text-gray-400">准备开始深度采集...</p>
+                        </div>
+                        <div class="p-4 border-t border-dark-lighter flex justify-end space-x-3" id="modal-actions">
+                            <button onclick="closeDeepCollectionModal()" class="px-4 py-2 bg-dark-lighter hover:bg-dark-lighter/80 text-sm font-medium rounded-lg transition-colors">
+                                取消
+                            </button>
+                        </div>
                     </div>
                 </div>
                 
@@ -397,27 +430,58 @@
                                 });
                             });
                         }
+                        
+                        // 深度采集按钮
+                        const deepCollectionBtn = document.getElementById('deep-collection-btn');
+                        if (deepCollectionBtn) {
+                            deepCollectionBtn.addEventListener('click', function() {
+                                startDeepCollection();
+                            });
+                        }
                     });
                     
                     // 显示消息提示
-                    function showMessage(type, message) {
+                    function showMessage(type, message, moduleElement = null) {
                         const toast = document.getElementById('message-toast');
                         const icon = document.getElementById('message-icon');
                         const text = document.getElementById('message-text');
                         
                         // 设置消息类型和内容
                         if (type === 'success') {
-                            toast.className = 'fixed top-4 right-4 px-4 py-3 rounded-lg shadow-lg transform translate-x-0 transition-transform duration-300 z-50 bg-success/20 border border-success/30 text-success';
+                            toast.className = 'px-4 py-3 rounded-lg shadow-lg transform translate-x-0 transition-transform duration-300 z-50 bg-success/20 border border-success/30 text-success';
                             icon.className = 'fas fa-check-circle mr-2';
                         } else if (type === 'error') {
-                            toast.className = 'fixed top-4 right-4 px-4 py-3 rounded-lg shadow-lg transform translate-x-0 transition-transform duration-300 z-50 bg-danger/20 border border-danger/30 text-danger';
+                            toast.className = 'px-4 py-3 rounded-lg shadow-lg transform translate-x-0 transition-transform duration-300 z-50 bg-danger/20 border border-danger/30 text-danger';
                             icon.className = 'fas fa-exclamation-circle mr-2';
                         }
                         
                         text.textContent = message;
                         
-                        // 显示消息
-                        toast.style.transform = 'translateX(0)';
+                        // 设置提示框位置
+                        if (moduleElement) {
+                            // 如果提供了模块元素，将提示框显示在模块的右上角
+                            toast.style.position = 'absolute';
+                            toast.style.top = '10px';
+                            toast.style.right = '10px';
+                            toast.style.transform = 'translateX(0)';
+                            
+                            // 确保模块有相对定位
+                            if (moduleElement.style.position !== 'relative') {
+                                moduleElement.style.position = 'relative';
+                            }
+                            
+                            // 将提示框添加到模块中
+                            moduleElement.appendChild(toast);
+                        } else {
+                            // 默认显示在页面的右上角
+                            toast.style.position = 'fixed';
+                            toast.style.top = '4px';
+                            toast.style.right = '4px';
+                            toast.style.transform = 'translateX(0)';
+                            
+                            // 将提示框添加到body中
+                            document.body.appendChild(toast);
+                        }
                         
                         // 3秒后自动隐藏
                         setTimeout(() => {
@@ -438,7 +502,8 @@
                         });
                         
                         if (selectedSources.length === 0) {
-                            showMessage('error', '请至少选择一个爬虫源');
+                            const moduleElement = document.querySelector('.section');
+                            showMessage('error', '请至少选择一个爬虫源', moduleElement);
                             return;
                         }
                         
@@ -464,22 +529,25 @@
                         .then(response => response.json())
                         .then(data => {
                             if (data.success) {
-                                showMessage('success', '采集任务创建成功');
-                                // 开始轮询获取结果
-                                startPollingResults(data.task_id);
-                            } else {
-                                showMessage('error', data.error);
-                                // 恢复占位符
-                                if (placeholder) {
-                                    placeholder.innerHTML = `
-                                        <i class="fas fa-search text-4xl mb-3"></i>
-                                        <p>开始采集后，结果将显示在这里</p>
-                                    `;
+                                    const moduleElement = document.querySelector('.section');
+                                    showMessage('success', '采集任务创建成功', moduleElement);
+                                    // 开始轮询获取结果
+                                    startPollingResults(data.task_id);
+                                } else {
+                                    const moduleElement = document.querySelector('.section');
+                                    showMessage('error', data.error, moduleElement);
+                                    // 恢复占位符
+                                    if (placeholder) {
+                                        placeholder.innerHTML = `
+                                            <i class="fas fa-search text-4xl mb-3"></i>
+                                            <p>开始采集后，结果将显示在这里</p>
+                                        `;
+                                    }
                                 }
-                            }
                         })
                         .catch(error => {
-                            showMessage('error', '创建任务失败');
+                            const moduleElement = document.querySelector('.section');
+                            showMessage('error', '创建任务失败', moduleElement);
                             console.error('Error:', error);
                             // 恢复占位符
                             if (placeholder) {
@@ -522,7 +590,8 @@
                                         if (data.task.status === 'completed' || data.task.status === 'failed') {
                                             clearInterval(pollingInterval);
                                             if (data.task.status === 'completed') {
-                                                showMessage('success', '采集任务已完成');
+                                                const moduleElement = document.querySelector('.section');
+                                                showMessage('success', '采集任务已完成', moduleElement);
                                             }
                                         }
                                     }
@@ -604,7 +673,8 @@
                         });
                         
                         if (selectedIds.length === 0) {
-                            showMessage('error', '请至少选择一个结果');
+                            const moduleElement = document.querySelector('.section');
+                            showMessage('error', '请至少选择一个结果', moduleElement);
                             return;
                         }
                         
@@ -620,40 +690,43 @@
                         .then(response => response.json())
                         .then(data => {
                             if (data.success) {
-                                // 显示成功消息，包含新增和更新的数量
-                                showMessage('success', `成功保存 ${data.saved_count} 条结果，其中新增 ${data.added_count} 条，更新 ${data.updated_count} 条`);
-                                
-                                // 移除保存的项目
-                                selectedCheckboxes.forEach(checkbox => {
-                                    const card = checkbox.closest('.result-card');
-                                    if (card) {
-                                        card.remove();
+                                    // 显示成功消息，包含新增和更新的数量
+                                    const moduleElement = document.querySelector('.section');
+                                    showMessage('success', `成功保存 ${data.saved_count} 条结果，其中新增 ${data.added_count} 条，更新 ${data.updated_count} 条`, moduleElement);
+                                    
+                                    // 移除保存的项目
+                                    selectedCheckboxes.forEach(checkbox => {
+                                        const card = checkbox.closest('.result-card');
+                                        if (card) {
+                                            card.remove();
+                                        }
+                                    });
+                                    
+                                    // 重置全选 checkbox
+                                    const selectAllCheckbox = document.getElementById('select-all-checkbox');
+                                    if (selectAllCheckbox) {
+                                        selectAllCheckbox.checked = false;
                                     }
-                                });
-                                
-                                // 重置全选 checkbox
-                                const selectAllCheckbox = document.getElementById('select-all-checkbox');
-                                if (selectAllCheckbox) {
-                                    selectAllCheckbox.checked = false;
+                                    
+                                    // 检查是否还有结果
+                                    const resultsContainer = document.getElementById('collection-results');
+                                    if (resultsContainer.children.length === 0) {
+                                        // 显示占位符
+                                        resultsContainer.innerHTML = `
+                                            <div id="results-placeholder" class="col-span-full flex flex-col items-center justify-center py-12 text-gray-400">
+                                                <i class="fas fa-search text-4xl mb-3"></i>
+                                                <p>开始采集后，结果将显示在这里</p>
+                                            </div>
+                                        `;
+                                    }
+                                } else {
+                                    const moduleElement = document.querySelector('.section');
+                                    showMessage('error', data.error, moduleElement);
                                 }
-                                
-                                // 检查是否还有结果
-                                const resultsContainer = document.getElementById('collection-results');
-                                if (resultsContainer.children.length === 0) {
-                                    // 显示占位符
-                                    resultsContainer.innerHTML = `
-                                        <div id="results-placeholder" class="col-span-full flex flex-col items-center justify-center py-12 text-gray-400">
-                                            <i class="fas fa-search text-4xl mb-3"></i>
-                                            <p>开始采集后，结果将显示在这里</p>
-                                        </div>
-                                    `;
-                                }
-                            } else {
-                                showMessage('error', data.error);
-                            }
                         })
                         .catch(error => {
-                            showMessage('error', '保存失败');
+                            const moduleElement = document.querySelector('.section');
+                            showMessage('error', '保存失败', moduleElement);
                             console.error('Error:', error);
                         });
                     }
@@ -727,16 +800,16 @@
                                 `;
                                 
                                 resultContent.innerHTML = html;
-                                document.getElementById('result-modal').classList.remove('hidden');
-                            } else {
-                                showMessage('error', data.error);
+                                document.getElementById('result-modal').classList.remove('hidden');                            } else {
+                                const moduleElement = document.querySelector('.section');
+                                showMessage('error', data.error, moduleElement);
                             }
                         })
                         .catch(error => {
-                            showMessage('error', '获取结果失败');
+                            const moduleElement = document.querySelector('.section');
+                            showMessage('error', '获取结果失败', moduleElement);
                             console.error('Error:', error);
-                        });
-                    }
+                        });                    }
                     
                     // 删除采集任务
                     function deleteTask(taskId) {
@@ -750,17 +823,20 @@
                         .then(response => response.json())
                         .then(data => {
                             if (data.success) {
-                                showMessage('success', '任务删除成功');
+                                const moduleElement = document.querySelector('.section');
+                                showMessage('success', '任务删除成功', moduleElement);
                                 // 重新加载页面以更新任务列表
                                 setTimeout(() => {
                                     window.location.reload();
                                 }, 1500);
                             } else {
-                                showMessage('error', data.error);
+                                const moduleElement = document.querySelector('.section');
+                                showMessage('error', data.error, moduleElement);
                             }
                         })
                         .catch(error => {
-                            showMessage('error', '删除任务失败');
+                            const moduleElement = document.querySelector('.section');
+                            showMessage('error', '删除任务失败', moduleElement);
                             console.error('Error:', error);
                         });
                     }
@@ -771,33 +847,130 @@
                     }
                     
                     // 显示消息提示
-                    function showMessage(type, message) {
+                    function showMessage(type, message, moduleElement = null) {
                         const toast = document.getElementById('message-toast');
                         const icon = document.getElementById('message-icon');
                         const text = document.getElementById('message-text');
                         
-                        // 设置消息类型
+                        // 设置消息类型和内容
                         if (type === 'success') {
-                            toast.className = 'fixed top-4 right-4 px-4 py-3 rounded-lg shadow-lg transform translate-x-0 transition-transform duration-300 z-50 bg-success/20 text-success';
+                            toast.className = 'px-4 py-3 rounded-lg shadow-lg transform translate-x-0 transition-transform duration-300 z-50 bg-success/20 border border-success/30 text-success';
                             icon.className = 'fas fa-check-circle mr-2';
                         } else if (type === 'error') {
-                            toast.className = 'fixed top-4 right-4 px-4 py-3 rounded-lg shadow-lg transform translate-x-0 transition-transform duration-300 z-50 bg-danger/20 text-danger';
+                            toast.className = 'px-4 py-3 rounded-lg shadow-lg transform translate-x-0 transition-transform duration-300 z-50 bg-danger/20 border border-danger/30 text-danger';
                             icon.className = 'fas fa-exclamation-circle mr-2';
                         }
                         
-                        // 设置消息内容
                         text.textContent = message;
                         
-                        // 显示消息
-                        toast.classList.remove('translate-x-full');
+                        // 设置提示框位置
+                        if (moduleElement) {
+                            // 如果提供了模块元素，将提示框显示在模块的右上角
+                            toast.style.position = 'absolute';
+                            toast.style.top = '10px';
+                            toast.style.right = '10px';
+                            toast.style.transform = 'translateX(0)';
+                            
+                            // 确保模块有相对定位
+                            if (moduleElement.style.position !== 'relative') {
+                                moduleElement.style.position = 'relative';
+                            }
+                            
+                            // 将提示框添加到模块中
+                            moduleElement.appendChild(toast);
+                        } else {
+                            // 默认显示在页面的右上角
+                            toast.style.position = 'fixed';
+                            toast.style.top = '4px';
+                            toast.style.right = '4px';
+                            toast.style.transform = 'translateX(0)';
+                            
+                            // 将提示框添加到body中
+                            document.body.appendChild(toast);
+                        }
                         
-                        // 3秒后隐藏消息
+                        // 3秒后自动隐藏
                         setTimeout(() => {
-                            toast.classList.add('translate-x-full');
+                            toast.style.transform = 'translateX(full)';
                         }, 3000);
                     }
+                    
+                    // 开始深度采集
+                    function startDeepCollection() {
+                        const selectedCheckboxes = document.querySelectorAll('.result-checkbox:checked');
+                        const selectedIds = [];
+                        
+                        selectedCheckboxes.forEach(checkbox => {
+                            selectedIds.push(checkbox.value);
+                        });
+                        
+                        if (selectedIds.length === 0) {
+                            const moduleElement = document.querySelector('.section');
+                            showMessage('error', '请至少选择一个结果进行深度采集', moduleElement);
+                            return;
+                        }
+                        
+                        // 显示深度采集弹窗
+                        const modal = document.getElementById('deep-collection-modal');
+                        modal.classList.remove('hidden');
+                        
+                        // 初始化进度条
+                        const progressBar = document.getElementById('progress-bar');
+                        const progressPercentage = document.getElementById('progress-percentage');
+                        const progressStatus = document.getElementById('progress-status');
+                        progressBar.style.width = '0%';
+                        progressPercentage.textContent = '0%';
+                        progressStatus.textContent = '准备开始深度采集...';
+                        
+                        // 模拟深度采集进度
+                        let progress = 0;
+                        const progressInterval = setInterval(() => {
+                            progress += 5;
+                            if (progress <= 100) {
+                                progressBar.style.width = `${progress}%`;
+                                progressPercentage.textContent = `${progress}%`;
+                                
+                                // 更新状态文本
+                                if (progress < 30) {
+                                    progressStatus.textContent = '正在分析选定的内容...';
+                                } else if (progress < 60) {
+                                    progressStatus.textContent = '正在进行深度爬取...';
+                                } else if (progress < 90) {
+                                    progressStatus.textContent = '正在处理采集结果...';
+                                } else {
+                                    progressStatus.textContent = '深度采集即将完成...';
+                                }
+                            } else {
+                                clearInterval(progressInterval);
+                                progressStatus.textContent = '深度采集已完成！';
+                                
+                                // 显示详细查看按钮
+                                const modalActions = document.getElementById('modal-actions');
+                                modalActions.innerHTML = `
+                                    <button onclick="closeDeepCollectionModal()" class="px-4 py-2 bg-dark-lighter hover:bg-dark-lighter/80 text-sm font-medium rounded-lg transition-colors">
+                                        关闭
+                                    </button>
+                                    <button onclick="viewDeepCollectionResults()" class="px-4 py-2 bg-primary hover:bg-primary/90 text-sm font-medium rounded-lg transition-colors">
+                                        详细查看
+                                    </button>
+                                `;
+                            }
+                        }, 200);
+                    }
+                    
+                    // 关闭深度采集弹窗
+                    function closeDeepCollectionModal() {
+                        const modal = document.getElementById('deep-collection-modal');
+                        modal.classList.add('hidden');
+                    }
+                    
+                    // 查看深度采集结果
+                    function viewDeepCollectionResults() {
+                        // 跳转到深度采集界面
+                        window.location.href = '/deep';
+                    }
                 </script>
-                {% elif request.path == '/crawler' %}
+                {% elif request.path == '/crawler' or request.path == '/crawler/' %}
                 <!-- 爬虫管理页面内容部分 -->
                 <div class="space-y-6" id="crawler-management-page">
     <!-- 页面标题 -->
@@ -1111,282 +1284,6 @@
         });
     </script>
 </div>
-                {% elif request.path == '/collection' %}
-                <!-- 采集管理页面内容部分 -->
-                <div class="space-y-6" id="collection-management-page">
-    <!-- 页面标题 -->
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between">
-        <div>
-            <h1 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-white">采集管理</h1>
-            <p class="text-gray-400 mt-1">管理数据采集任务和查看采集结果</p>
-        </div>
-    </div>
-    
-    <!-- 新建采集任务 -->
-    <div class="section bg-dark-light rounded-xl p-5 border border-dark-lighter">
-        <h2 class="text-xl font-semibold text-white mb-4">新建采集任务</h2>
-        <form id="create-task-form" class="flex flex-col md:flex-row gap-4">
-            <div class="flex-1 space-y-2">
-                <label for="crawler_source_id" class="block text-sm font-medium text-gray-300">选择采集来源</label>
-                <select id="crawler_source_id" name="crawler_source_id" required class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
-                    <option value="">--选择采集来源--</option>
-                    {% for source in crawler_sources %}
-                    <option value="{{ source.id }}">{{ source.name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="flex-1 space-y-2">
-                <label for="keyword" class="block text-sm font-medium text-gray-300">搜索关键字</label>
-                <input type="text" id="keyword" name="keyword" placeholder="请输入搜索关键字（例如：成都理工大学）" required class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
-            </div>
-            <div class="flex items-end">
-                <button type="submit" class="px-6 py-2 bg-primary hover:bg-primary/90 text-sm font-medium rounded-lg transition-colors flex items-center">
-                    <i class="fas fa-play mr-2"></i>开始采集
-                </button>
-            </div>
-        </form>
-    </div>
-    
-    <!-- 任务列表 -->
-    <div class="section bg-dark-light rounded-xl p-5 border border-dark-lighter">
-        <h2 class="text-xl font-semibold text-white mb-4">任务列表</h2>
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[800px]">
-                <thead>
-                    <tr class="border-b border-dark-lighter">
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">ID</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">关键字</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">采集来源</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">状态</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">结果数量</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">创建时间</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">完成时间</th>
-                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-400 uppercase tracking-wider">操作</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-dark-lighter">
-                    {% for task in collection_tasks %}
-                    <tr class="hover:bg-dark/50 transition-colors">
-                        <td class="px-4 py-3 text-sm text-gray-300">{{ task.id }}</td>
-                        <td class="px-4 py-3 text-sm text-gray-300">{{ task.keyword }}</td>
-                        <td class="px-4 py-3 text-sm text-gray-300">{{ task.crawler_source.name }}</td>
-                        <td class="px-4 py-3 text-sm">
-                            {% if task.status == 'completed' %}
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-success/20 text-success">
-                                已完成
-                            </span>
-                            {% elif task.status == 'running' %}
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-warning/20 text-warning">
-                                运行中
-                            </span>
-                            {% elif task.status == 'failed' %}
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-danger/20 text-danger">
-                                失败
-                            </span>
-                            {% else %}
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-info/20 text-info">
-                                待处理
-                            </span>
-                            {% endif %}
-                        </td>
-                        <td class="px-4 py-3 text-sm text-gray-300">{{ task.result_count }}</td>
-                        <td class="px-4 py-3 text-sm text-gray-400">{{ task.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
-                        <td class="px-4 py-3 text-sm text-gray-400">
-                            {% if task.completed_at %}
-                            {{ task.completed_at.strftime('%Y-%m-%d %H:%M:%S') }}
-                            {% else %}
-                            -
-                            {% endif %}
-                        </td>
-                        <td class="px-4 py-3 text-right text-sm">
-                            <div class="inline-flex space-x-2">
-                                {% if task.status == 'completed' %}
-                                <button onclick="viewResult({{ task.id }})" class="px-3 py-1 bg-secondary hover:bg-secondary/90 text-white text-xs rounded-lg transition-colors">
-                                    <i class="fas fa-eye mr-1"></i>查看
-                                </button>
-                                {% endif %}
-                                <button onclick="deleteTask({{ task.id }})" class="px-3 py-1 bg-danger hover:bg-danger/90 text-white text-xs rounded-lg transition-colors">
-                                    <i class="fas fa-trash mr-1"></i>删除
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-    
-    <!-- 采集结果 -->
-    <div id="result-section" class="section bg-dark-light rounded-xl p-5 border border-dark-lighter hidden">
-        <h2 class="text-xl font-semibold text-white mb-4">采集结果</h2>
-        <div id="result-content">
-            <!-- 结果将通过JavaScript动态加载 -->
-        </div>
-    </div>
-    
-    <!-- 结果查看模态框 -->
-    <div id="result-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
-        <div class="bg-dark-light rounded-xl p-6 border border-dark-lighter w-full max-w-4xl max-h-[80vh] overflow-y-auto">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-semibold text-white">采集结果详情</h3>
-                <button class="text-gray-400 hover:text-white" onclick="closeResultModal()">
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
-            <div id="modal-result-content">
-                <!-- 结果将通过JavaScript动态加载 -->
-            </div>
-        </div>
-    </div>
-    
-    <script>
-        // 创建采集任务
-        document.getElementById('create-task-form').addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            const formData = new FormData(this);
-            const form = this;
-            
-            fetch('/collection/create', {
-                method: 'POST',
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    // 显示成功消息
-                    const alert = document.createElement('div');
-                    alert.className = 'mb-4 p-3 bg-success/20 border border-success/30 rounded-lg text-success text-sm';
-                    alert.textContent = data.message;
-                    form.parentNode.insertBefore(alert, form);
-                    
-                    // 重置表单
-                    form.reset();
-                    
-                    // 3秒后刷新页面
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 1500);
-                } else {
-                    // 显示错误消息
-                    const alert = document.createElement('div');
-                    alert.className = 'mb-4 p-3 bg-danger/20 border border-danger/30 rounded-lg text-danger text-sm';
-                    alert.textContent = data.error;
-                    form.parentNode.insertBefore(alert, form);
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-            });
-        });
-        
-        // 查看结果
-        function viewResult(taskId) {
-            const modal = document.getElementById('result-modal');
-            const content = document.getElementById('modal-result-content');
-            
-            content.innerHTML = '<div class="flex justify-center py-8"><i class="fas fa-spinner fa-spin text-primary text-2xl"></i></div>';
-            modal.classList.remove('hidden');
-            
-            fetch(`/collection/result/${taskId}`)
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    let html = `
-                        <div class="mb-4 p-4 bg-dark rounded-lg">
-                            <div class="flex flex-wrap gap-4">
-                                <div>
-                                    <span class="text-gray-400 text-sm">任务ID:</span>
-                                    <span class="ml-2 text-white">${data.task.id}</span>
-                                </div>
-                                <div>
-                                    <span class="text-gray-400 text-sm">关键字:</span>
-                                    <span class="ml-2 text-white">${data.task.keyword}</span>
-                                </div>
-                                <div>
-                                    <span class="text-gray-400 text-sm">采集来源:</span>
-                                    <span class="ml-2 text-white">${data.task.crawler_source}</span>
-                                </div>
-                                <div>
-                                    <span class="text-gray-400 text-sm">状态:</span>
-                                    <span class="ml-2 text-white">${data.task.status}</span>
-                                </div>
-                                <div>
-                                    <span class="text-gray-400 text-sm">结果数量:</span>
-                                    <span class="ml-2 text-white">${data.task.result_count}</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                    `;
-                    
-                    data.results.forEach(result => {
-                        const imageUrl = result.image || 'https://design.gemcoder.com/api/searchImage?query=news%20article%20placeholder&size=800x600';
-                        html += `
-                            <div class="bg-dark rounded-lg p-4 border border-dark-lighter hover:border-primary/30 transition-colors">
-                                <div class="aspect-video mb-3 overflow-hidden rounded-md">
-                                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%231e2124'/%3E%3C/svg%3E" data-src="${imageUrl}" alt="${result.title}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300 lazy-image">
-                                </div>
-                                <h4 class="text-white font-medium mb-2">${result.title}</h4>
-                                <p class="text-gray-400 text-sm mb-2">${result.url}</p>
-                                <p class="text-gray-400 text-xs">采集时间: ${new Date(result.collected_at).toLocaleString()}</p>
-                            </div>
-                        `;
-                    });
-                    
-                    html += `</div>`;
-                    content.innerHTML = html;
-                } else {
-                    content.innerHTML = '<div class="p-4 bg-danger/20 border border-danger/30 rounded-lg text-danger text-sm">' + data.error + '</div>';
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                content.innerHTML = '<div class="p-4 bg-danger/20 border border-danger/30 rounded-lg text-danger text-sm">获取结果失败</div>';
-            });
-        }
-        
-        // 关闭结果模态框
-        function closeResultModal() {
-            const modal = document.getElementById('result-modal');
-            modal.classList.add('hidden');
-        }
-        
-        // 删除任务
-        function deleteTask(taskId) {
-            if (confirm('确定要删除这个采集任务吗？')) {
-                fetch(`/collection/delete/${taskId}`, {
-                    method: 'POST'
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        // 显示成功消息
-                        const alert = document.createElement('div');
-                        alert.className = 'mb-4 p-3 bg-success/20 border border-success/30 rounded-lg text-success text-sm';
-                        alert.textContent = data.message;
-                        document.querySelector('.section h2').parentNode.insertBefore(alert, document.querySelector('.section table'));
-                        
-                        // 3秒后刷新页面
-                        setTimeout(() => {
-                            window.location.reload();
-                        }, 1500);
-                    } else {
-                        // 显示错误消息
-                        const alert = document.createElement('div');
-                        alert.className = 'mb-4 p-3 bg-danger/20 border border-danger/30 rounded-lg text-danger text-sm';
-                        alert.textContent = data.error;
-                        document.querySelector('.section h2').parentNode.insertBefore(alert, document.querySelector('.section table'));
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                });
-            }
-        }
-    </script>
-</div>
                 {% else %}
                 <!-- 后台主页 -->
                 <div class="space-y-6" id="dashboard-page">
@@ -1416,7 +1313,7 @@
                                 <div>
                                     <p class="text-gray-400 text-sm">总数据量</p>
                                     <h3 class="text-2xl md:text-3xl font-bold mt-1">
-                                        128.5
+                                        {{ total_data_gb }}
                                         <span class="text-lg text-gray-400 font-normal">GB</span>
                                     </h3>
                                     <p class="text-success text-xs mt-2 flex items-center">
@@ -1430,9 +1327,9 @@
                                 </div>
                             </div>
                             <div class="mt-4 h-1 w-full bg-dark rounded-full overflow-hidden">
-                                <div class="h-full bg-gradient-to-r from-primary to-secondary rounded-full" style="width: 75%"></div>
+                                <div class="h-full bg-gradient-to-r from-primary to-secondary rounded-full" style="width: {{ storage_usage }}%"></div>
                             </div>
-                            <p class="text-xs text-gray-400 mt-2">存储使用率: 75%</p>
+                            <p class="text-xs text-gray-400 mt-2">存储使用率: {{ storage_usage }}%</p>
                         </div>
                         
                         <!-- 总爬虫量 -->
@@ -1441,7 +1338,7 @@
                                 <div>
                                     <p class="text-gray-400 text-sm">总爬虫量</p>
                                     <h3 class="text-2xl md:text-3xl font-bold mt-1">
-                                        24
+                                        {{ total_crawlers }}
                                         <span class="text-lg text-gray-400 font-normal">个</span>
                                     </h3>
                                     <p class="text-success text-xs mt-2 flex items-center">
@@ -1454,14 +1351,12 @@
                                 </div>
                             </div>
                             <div class="mt-4 grid grid-cols-8 gap-1">
+                                {% for i in range(crawler_display_count) %}
                                 <div class="h-2 bg-primary/30 rounded-full"></div>
-                                <div class="h-2 bg-primary/30 rounded-full"></div>
-                                <div class="h-2 bg-primary/30 rounded-full"></div>
-                                <div class="h-2 bg-primary/30 rounded-full"></div>
-                                <div class="h-2 bg-primary/30 rounded-full"></div>
-                                <div class="h-2 bg-primary/30 rounded-full"></div>
-                                <div class="h-2 bg-primary/30 rounded-full"></div>
-                                <div class="h-2 bg-primary/30 rounded-full"></div>
+                                {% endfor %}
+                                {% for i in range(8 - crawler_display_count) %}
+                                <div class="h-2 bg-dark rounded-full"></div>
+                                {% endfor %}
                             </div>
                             <p class="text-xs text-gray-400 mt-2">最近活动: 2分钟前</p>
                         </div>
@@ -1474,7 +1369,7 @@
                                     <h3 class="text-2xl md:text-3xl font-bold mt-1 status-online pl-8">正常</h3>
                                     <p class="text-success text-xs mt-2 flex items-center">
                                         <i class="fas fa-microchip mr-1"></i>
-                                        负载: 32%
+                                        活跃模型: {{ active_ai_models }}个
                                     </p>
                                 </div>
                                 <div class="w-12 h-12 rounded-lg bg-accent/20 flex items-center justify-center text-accent">
@@ -1483,9 +1378,9 @@
                             </div>
                             <div class="mt-4 flex items-center space-x-2">
                                 <div class="w-full bg-dark rounded-full h-1.5 overflow-hidden">
-                                    <div class="h-full bg-gradient-to-r from-accent to-purple-400 rounded-full" style="width: 32%"></div>
+                                    <div class="h-full bg-gradient-to-r from-accent to-purple-400 rounded-full" style="width: {{ ai_model_percentage }}%"></div>
                                 </div>
-                                <span class="text-xs font-medium whitespace-nowrap">32%</span>
+                                <span class="text-xs font-medium whitespace-nowrap">{{ ai_model_percentage }}%</span>
                             </div>
                             <p class="text-xs text-gray-400 mt-2">响应时间: 128ms</p>
                         </div>
@@ -1498,7 +1393,7 @@
                                     <h3 class="text-2xl md:text-3xl font-bold mt-1 status-online pl-8">运行中</h3>
                                     <p class="text-success text-xs mt-2 flex items-center">
                                         <i class="fas fa-clock mr-1"></i>
-                                        已运行: 128天
+                                        已运行: {{ system_uptime }}天
                                     </p>
                                 </div>
                                 <div class="w-12 h-12 rounded-lg bg-success/20 flex items-center justify-center text-success">
@@ -1549,42 +1444,25 @@
                             <button class="text-xs text-gray-400 hover:text-primary">查看全部</button>
                         </div>
                         <div class="space-y-4">
+                            {% for activity in recent_activities %}
                             <div class="flex items-start">
-                                <div class="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center text-primary mr-4">
-                                    <i class="fas fa-database"></i>
+                                <div class="w-10 h-10 rounded-lg bg-{{ activity.color }}/20 flex items-center justify-center text-{{ activity.color }} mr-4">
+                                    <i class="fas fa-{{ activity.icon }}"></i>
                                 </div>
                                 <div class="flex-1">
                                     <div class="flex items-center justify-between">
-                                        <h3 class="text-sm font-medium text-white">数据采集完成</h3>
-                                        <span class="text-xs text-gray-500">10:24</span>
+                                        <h3 class="text-sm font-medium text-white">{{ activity.title }}</h3>
+                                        <span class="text-xs text-gray-500">{{ activity.time }}</span>
                                     </div>
-                                    <p class="text-xs text-gray-400 mt-1">已成功采集新浪新闻数据源，共获取1,248条数据</p>
+                                    <p class="text-xs text-gray-400 mt-1">{{ activity.description }}</p>
                                 </div>
                             </div>
-                            <div class="flex items-start">
-                                <div class="w-10 h-10 rounded-lg bg-secondary/20 flex items-center justify-center text-secondary mr-4">
-                                    <i class="fas fa-spider"></i>
-                                </div>
-                                <div class="flex-1">
-                                    <div class="flex items-center justify-between">
-                                        <h3 class="text-sm font-medium text-white">爬虫启动</h3>
-                                        <span class="text-xs text-gray-500">09:45</span>
-                                    </div>
-                                    <p class="text-xs text-gray-400 mt-1">财经网站爬虫已启动，正在采集相关数据</p>
-                                </div>
+                            {% else %}
+                            <div class="text-center text-gray-400 py-8">
+                                <i class="fas fa-history text-2xl mb-2"></i>
+                                <p>暂无活动记录</p>
                             </div>
-                            <div class="flex items-start">
-                                <div class="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center text-accent mr-4">
-                                    <i class="fas fa-brain"></i>
-                                </div>
-                                <div class="flex-1">
-                                    <div class="flex items-center justify-between">
-                                        <h3 class="text-sm font-medium text-white">AI分析完成</h3>
-                                        <span class="text-xs text-gray-500">08:30</span>
-                                    </div>
-                                    <p class="text-xs text-gray-400 mt-1">已完成昨日舆情数据的AI分析，生成分析报告</p>
-                                </div>
-                            </div>
+                            {% endfor %}
                         </div>
                     </div>
                 </div>
@@ -1614,127 +1492,86 @@
             }
             
             // 数据趋势图
-            const trendChart = echarts.init(document.getElementById('data-trend-chart'));
-            const trendOption = {
-                tooltip: {
-                    trigger: 'axis',
-                    backgroundColor: 'rgba(15, 23, 42, 0.8)',
-                    borderColor: '#334155',
-                    textStyle: {
-                        color: '#e2e8f0'
-                    }
-                },
-                grid: {
-                    left: '3%',
-                    right: '4%',
-                    bottom: '3%',
-                    containLabel: true
-                },
-                xAxis: {
-                    type: 'category',
-                    boundaryGap: false,
-                    data: ['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00'],
-                    axisLine: {
-                        lineStyle: {
-                            color: '#334155'
-                        }
+            if (document.getElementById('data-trend-chart')) {
+                const trendCtx = document.getElementById('data-trend-chart').getContext('2d');
+                const trendChart = new Chart(trendCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['1日', '2日', '3日', '4日', '5日', '6日', '7日'],
+                        datasets: [{
+                            label: '采集数据量 (GB)',
+                            data: [12, 19, 15, 17, 22, 25, 28],
+                            borderColor: '#0ea5e9',
+                            backgroundColor: 'rgba(14, 165, 233, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }]
                     },
-                    axisLabel: {
-                        color: '#94a3b8'
-                    }
-                },
-                yAxis: {
-                    type: 'value',
-                    axisLine: {
-                        lineStyle: {
-                            color: '#334155'
-                        }
-                    },
-                    axisLabel: {
-                        color: '#94a3b8'
-                    },
-                    splitLine: {
-                        lineStyle: {
-                            color: '#1e293b'
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.05)'
+                                },
+                                ticks: {
+                                    color: 'rgba(255, 255, 255, 0.7)'
+                                }
+                            },
+                            y: {
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.05)'
+                                },
+                                ticks: {
+                                    color: 'rgba(255, 255, 255, 0.7)'
+                                }
+                            }
                         }
                     }
-                },
-                series: [
-                    {
-                        name: '采集数据量',
-                        type: 'line',
-                        stack: 'Total',
-                        areaStyle: {
-                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                                { offset: 0, color: 'rgba(14, 165, 233, 0.5)' },
-                                { offset: 1, color: 'rgba(14, 165, 233, 0.1)' }
-                            ])
-                        },
-                        lineStyle: {
-                            color: '#0ea5e9'
-                        },
-                        emphasis: {
-                            focus: 'series'
-                        },
-                        data: [120, 132, 101, 134, 90, 230, 210, 250]
-                    }
-                ]
-            };
-            trendChart.setOption(trendOption);
+                });
+            }
             
             // 爬虫状态图
-            const crawlerChart = echarts.init(document.getElementById('crawler-status-chart'));
-            const crawlerOption = {
-                tooltip: {
-                    trigger: 'item',
-                    backgroundColor: 'rgba(15, 23, 42, 0.8)',
-                    borderColor: '#334155',
-                    textStyle: {
-                        color: '#e2e8f0'
-                    }
-                },
-                legend: {
-                    orient: 'vertical',
-                    left: 'left',
-                    textStyle: {
-                        color: '#94a3b8'
-                    }
-                },
-                series: [
-                    {
-                        name: '爬虫状态',
-                        type: 'pie',
-                        radius: '50%',
-                        center: ['50%', '60%'],
-                        data: [
-                            { value: 18, name: '运行中', itemStyle: { color: '#22c55e' } },
-                            { value: 4, name: '暂停', itemStyle: { color: '#f59e0b' } },
-                            { value: 2, name: '异常', itemStyle: { color: '#ef4444' } }
-                        ],
-                        emphasis: {
-                            itemStyle: {
-                                shadowBlur: 10,
-                                shadowOffsetX: 0,
-                                shadowColor: 'rgba(0, 0, 0, 0.5)'
-                            }
-                        },
-                        label: {
-                            color: '#e2e8f0'
-                        },
-                        labelLine: {
-                            lineStyle: {
-                                color: '#475569'
+            if (document.getElementById('crawler-status-chart')) {
+                const crawlerCtx = document.getElementById('crawler-status-chart').getContext('2d');
+                const crawlerChart = new Chart(crawlerCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['运行中', '已停止', '异常'],
+                        datasets: [{
+                            data: [18, 4, 2],
+                            backgroundColor: ['#22c55e', '#ef4444', '#f59e0b'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    color: 'rgba(255, 255, 255, 0.7)',
+                                    padding: 20
+                                }
                             }
                         }
                     }
-                ]
-            };
-            crawlerChart.setOption(crawlerOption);
+                });
+            }
             
             // 响应式调整
             window.addEventListener('resize', function() {
-                trendChart.resize();
-                crawlerChart.resize();
+                const trendChart = Chart.getChart('data-trend-chart');
+                const crawlerChart = Chart.getChart('crawler-status-chart');
+                if (trendChart) trendChart.resize();
+                if (crawlerChart) crawlerChart.resize();
             });
         });
     </script>

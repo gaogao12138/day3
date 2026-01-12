@@ -7,7 +7,7 @@
         <div class="flex flex-col md:flex-row md:items-center md:justify-between">
             <div>
                 <h1 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-white">AI模型管理</h1>
-                <p class="text-gray-400 mt-1">管理和配置AI模型，监控Token使用情况</p>
+                <p class="text-gray-400 mt-1">管理和配置AI模型，直接进行对话</p>
             </div>
             <div class="mt-4 md:mt-0">
                 <button id="addModelBtn" class="px-4 py-2 bg-primary hover:bg-primary/90 text-sm font-medium rounded-lg transition-colors flex items-center">
@@ -16,202 +16,410 @@
             </div>
         </div>
         
-        <!-- 模型列表 - 橱窗模式 -->
-        <div class="section bg-dark-light rounded-xl p-5 border border-dark-lighter">
-            <h2 class="text-xl font-semibold text-white mb-4">模型列表</h2>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="modelList">
-                <!-- 模型卡片将通过JavaScript动态生成 -->
-            </div>
+        <!-- 模型橱窗展示 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6" id="modelShowcase">
+            <!-- 模型卡片将通过JavaScript动态生成 -->
         </div>
         
-        <!-- 统计信息区 -->
-        <div class="section bg-dark-light rounded-xl p-5 border border-dark-lighter">
-            <h2 class="text-xl font-semibold text-white mb-4">Token使用统计</h2>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="tokenStats">
-                <!-- 统计信息将通过JavaScript动态生成 -->
+        <!-- 直接集成的聊天对话框 -->
+        <div class="bg-dark-light rounded-xl p-5 border border-dark-lighter">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-4">
+                <h2 class="text-xl font-semibold text-white">AI对话</h2>
+                <div class="mt-4 md:mt-0 flex items-center">
+                    <label for="modelSelector" class="text-sm text-gray-400 mr-2">选择模型:</label>
+                    <select id="modelSelector" class="bg-dark border border-dark-lighter text-white text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+                        <option value="">加载中...</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div id="chatContainer" class="h-80">
+                <div id="chatMessages" class="bg-dark p-4 rounded mb-4 h-60 overflow-y-auto">
+                    <div class="mb-3 text-left">
+                        <div class="d-inline-block max-w-80 p-3 rounded bg-info text-white">
+                            <strong>系统:</strong> 你好！请选择一个模型开始对话。
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <input type="text" id="chatInput" class="flex-1 bg-dark border border-dark-lighter text-white rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all" placeholder="输入消息...">
+                    <button class="px-4 py-2 bg-primary hover:bg-primary/90 text-white rounded-lg transition-colors" id="sendMessageBtn">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+                <div id="tokenUsageInfo" class="mt-3 text-sm text-gray-400">
+                    本次消耗: 0 tokens | 总消耗: 0 tokens
+                </div>
             </div>
         </div>
     </div>
 {% endblock %}
 
+
 <!-- 添加/编辑模型模态框 -->
-<div class="modal fade" id="modelModal" tabindex="-1" role="dialog" aria-labelledby="modelModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content bg-dark text-white border-primary">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title" id="modelModalLabel">添加模型</h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                <form id="modelForm">
-                    <input type="hidden" id="modelId" value="">
-                    <div class="form-group">
-                        <label for="modelName">模型名称</label>
-                        <input type="text" class="form-control bg-secondary text-white border-secondary" id="modelName" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="apiUrl">API URL</label>
-                        <input type="url" class="form-control bg-secondary text-white border-secondary" id="apiUrl" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="apiKey">API Key</label>
-                        <input type="password" class="form-control bg-secondary text-white border-secondary" id="apiKey" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="modelNameSelect">模型名称</label>
-                        <input type="text" class="form-control bg-secondary text-white border-secondary" id="modelNameSelect" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="systemPrompt">系统提示词</label>
-                        <textarea class="form-control bg-secondary text-white border-secondary" id="systemPrompt" rows="3"></textarea>
-                    </div>
-                    <div class="form-group form-check">
-                        <input type="checkbox" class="form-check-input" id="isActive" checked>
-                        <label class="form-check-label" for="isActive">启用模型</label>
-                    </div>
-                </form>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="px-4 py-2 bg-dark-lighter hover:bg-dark-lighter/80 text-sm font-medium rounded-lg transition-colors" data-dismiss="modal">取消</button>
-                <button type="button" class="px-4 py-2 bg-primary hover:bg-primary/90 text-sm font-medium rounded-lg transition-colors" id="saveModelBtn">保存</button>
-            </div>
+<div id="modelModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+    <div class="bg-dark text-white border-primary rounded-lg shadow-xl max-w-2xl w-full mx-4">
+        <div class="bg-primary text-white p-4 flex justify-between items-center">
+            <h5 class="modal-title text-lg font-semibold" id="modelModalLabel">添加模型</h5>
+            <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+        <div class="modal-body p-6">
+            <form id="modelForm">
+                <input type="hidden" id="modelId" value="">
+                <div class="mb-4">
+                    <label for="modelName" class="block text-sm font-medium text-gray-300 mb-1">模型名称</label>
+                    <input type="text" class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all" id="modelName" required>
+                </div>
+                <div class="mb-4">
+                    <label for="apiUrl" class="block text-sm font-medium text-gray-300 mb-1">API URL</label>
+                    <input type="url" class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all" id="apiUrl" required>
+                </div>
+                <div class="mb-4">
+                    <label for="apiKey" class="block text-sm font-medium text-gray-300 mb-1">API Key</label>
+                    <input type="password" class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all" id="apiKey" required>
+                </div>
+                <div class="mb-4">
+                    <label for="modelNameSelect" class="block text-sm font-medium text-gray-300 mb-1">模型名称</label>
+                    <input type="text" class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all" id="modelNameSelect" required>
+                </div>
+                <div class="mb-4">
+                    <label for="systemPrompt" class="block text-sm font-medium text-gray-300 mb-1">系统提示词</label>
+                    <textarea class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all" id="systemPrompt" rows="3"></textarea>
+                </div>
+                <div class="mb-4 flex items-center">
+                    <input type="checkbox" class="mr-2" id="isActive" checked>
+                    <label class="form-check-label text-sm text-gray-300" for="isActive">启用模型</label>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer p-4 flex justify-end space-x-3">
+            <button type="button" class="px-4 py-2 bg-dark-lighter hover:bg-dark-lighter/80 text-sm font-medium rounded-lg transition-colors" data-dismiss="modal">取消</button>
+            <button type="button" class="px-4 py-2 bg-primary hover:bg-primary/90 text-sm font-medium rounded-lg transition-colors" id="saveModelBtn">保存</button>
         </div>
     </div>
 </div>
 
-<!-- 模型测试聊天模态框 -->
-    <div class="modal fade" id="chatModal" tabindex="-1" role="dialog" aria-labelledby="chatModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-xl" role="document">
-            <div class="modal-content bg-dark text-white border-info">
-                <div class="modal-header bg-info text-white">
-                    <h5 class="modal-title" id="chatModalLabel">模型测试</h5>
-                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <div id="chatContainer" class="h-80">
-                        <div id="chatMessages" class="bg-dark-lighter p-4 rounded mb-4 h-60 overflow-y-auto">
-                            <div class="mb-3 text-left">
-                                <div class="d-inline-block max-w-80 p-3 rounded bg-info text-white">
-                                    <strong>系统:</strong> 你好！我是该模型的测试助手，请发送消息开始测试连接。
-                                </div>
-                            </div>
-                        </div>
-                        <div class="input-group">
-                            <input type="text" id="chatInput" class="form-control bg-dark border border-dark-lighter text-white" placeholder="输入测试消息...">
-                            <div class="input-group-append">
-                                <button class="btn btn-primary" id="sendMessageBtn">
-                                    <i class="fas fa-paper-plane"></i>
-                                </button>
-                            </div>
-                        </div>
-                        <div id="tokenUsageInfo" class="mt-3 text-sm text-gray-400">
-                            本次消耗: 0 tokens | 总消耗: 0 tokens
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="px-4 py-2 bg-dark-lighter hover:bg-dark-lighter/80 text-sm font-medium rounded-lg transition-colors" data-dismiss="modal">关闭</button>
-                </div>
-            </div>
-        </div>
-    </div>
+
+
 
 <script>
+    // 全局错误处理器
+    window.onerror = function(message, source, lineno, colno, error) {
+        console.error('全局JavaScript错误:', message);
+        console.error('错误源:', source);
+        console.error('行号:', lineno);
+        console.error('列号:', colno);
+        console.error('错误对象:', error);
+        return true;
+    };
+
     let currentModelId = null;
     
     // 页面加载完成后初始化
     document.addEventListener('DOMContentLoaded', function() {
+        console.log('DOM加载完成，开始初始化...');
+        console.log('当前时间:', new Date().toISOString());
+        console.log('Model showcase element:', document.getElementById('modelShowcase'));
+        console.log('Model selector element:', document.getElementById('modelSelector'));
+        
+        // 测试模型选择器元素是否存在
+        const modelSelector = document.getElementById('modelSelector');
+        if (modelSelector) {
+            console.log('模型选择器元素存在，开始加载模型选择器...');
+            // 立即执行，不延迟
+            loadModelSelector();
+        } else {
+            console.error('模型选择器元素不存在！');
+        }
+        
+        // 加载模型列表
         loadModels();
-        loadTokenStats();
         
         // 添加模型按钮点击事件
-        document.getElementById('addModelBtn').addEventListener('click', function() {
-            openModelModal();
-        });
+        const addModelBtn = document.getElementById('addModelBtn');
+        if (addModelBtn) {
+            addModelBtn.addEventListener('click', function() {
+                openModelModal();
+            });
+        } else {
+            console.error('Add model button not found!');
+        }
         
         // 保存模型按钮点击事件
-        document.getElementById('saveModelBtn').addEventListener('click', function() {
-            saveModel();
-        });
+        const saveModelBtn = document.getElementById('saveModelBtn');
+        if (saveModelBtn) {
+            saveModelBtn.addEventListener('click', function() {
+                saveModel();
+            });
+        } else {
+            console.error('Save model button not found!');
+        }
         
         // 发送消息按钮点击事件
-        document.getElementById('sendMessageBtn').addEventListener('click', function() {
-            sendMessage();
-        });
+        const sendMessageBtn = document.getElementById('sendMessageBtn');
+        if (sendMessageBtn) {
+            sendMessageBtn.addEventListener('click', function() {
+                sendMessage();
+            });
+        } else {
+            console.error('Send message button not found!');
+        }
         
         // 回车键发送消息
-        document.getElementById('chatInput').addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                sendMessage();
-            }
+        const chatInput = document.getElementById('chatInput');
+        if (chatInput) {
+            chatInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+        } else {
+            console.error('Chat input not found!');
+        }
+        
+        // 模型选择器变化事件
+        if (modelSelector) {
+            modelSelector.addEventListener('change', function() {
+                currentModelId = this.value;
+                if (currentModelId) {
+                    const modelName = this.options[this.selectedIndex].text;
+                    document.getElementById('chatMessages').innerHTML = `
+                        <div class="mb-3 text-left">
+                            <div class="inline-block max-w-80 p-3 rounded bg-info text-white">
+                                <strong>系统:</strong> 你好！已选择 ${modelName}，请发送消息开始对话。
+                            </div>
+                        </div>
+                    `;
+                    document.getElementById('chatInput').value = '';
+                    document.getElementById('tokenUsageInfo').textContent = '本次消耗: 0 tokens | 总消耗: 0 tokens';
+                }
+            });
+        }
+        
+        // 关闭模态框按钮
+        const closeButtons = document.querySelectorAll('[data-dismiss="modal"]');
+        closeButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const modalId = this.closest('.modal').id;
+                document.getElementById(modalId).classList.add('hidden');
+            });
         });
     });
     
     // 加载模型列表
     function loadModels() {
-        fetch('/ai/models')
-            .then(response => response.json())
-            .then(models => {
-                const modelList = document.getElementById('modelList');
-                modelList.innerHTML = '';
-                
-                models.forEach(model => {
+        console.log('开始加载模型列表...');
+        const modelShowcase = document.getElementById('modelShowcase');
+        if (!modelShowcase) {
+            console.error('Model showcase element not found!');
+            return;
+        }
+        
+        fetch('/ai/models', {
+            cache: 'no-store' // 禁用缓存，确保获取最新数据
+        })
+        .then(response => {
+            console.log('响应状态:', response.status);
+            if (!response.ok) {
+                throw new Error('API响应失败: ' + response.status);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('获取到的模型数据:', data);
+            console.log('数据类型:', typeof data);
+            
+            // 处理API返回的包装对象
+            const models = data.success && data.models ? data.models : [];
+            console.log('处理后的模型数组:', models);
+            console.log('模型数量:', models.length);
+            
+            modelShowcase.innerHTML = '';
+            
+            if (models.length === 0) {
+                modelShowcase.innerHTML = '<div class="text-center text-gray-400 col-span-full py-12">暂无模型数据</div>';
+                return;
+            }
+            
+            models.forEach(model => {
+                console.log('处理模型:', model);
+                if (model && typeof model === 'object') {
                     const modelCard = createModelCard(model);
-                    modelList.appendChild(modelCard);
-                });
-            })
-            .catch(error => {
-                console.error('Error loading models:', error);
+                    modelShowcase.appendChild(modelCard);
+                } else {
+                    console.error('无效的模型数据:', model);
+                }
             });
+        })
+        .catch(error => {
+            console.error('Error loading models:', error);
+            // 显示错误信息
+            const modelShowcase = document.getElementById('modelShowcase');
+            if (modelShowcase) {
+                modelShowcase.innerHTML = '<div class="text-center text-red-500 col-span-full py-12">加载模型列表失败，请刷新页面重试</div>';
+            }
+        });
+    }
+    
+    // 加载模型选择器
+    function loadModelSelector() {
+        console.log('开始加载模型选择器...');
+        const modelSelector = document.getElementById('modelSelector');
+        if (!modelSelector) {
+            console.error('Model selector element not found!');
+            return;
+        }
+        
+        console.log('Model selector element found:', modelSelector);
+        
+        // 显示加载状态
+        modelSelector.innerHTML = '<option value="">加载中...</option>';
+        
+        // 确保使用正确的API路径
+        const apiUrl = '/ai/models';
+        console.log('API请求路径:', apiUrl);
+        
+        fetch(apiUrl, {
+            cache: 'no-store', // 禁用缓存，确保获取最新数据
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => {
+            console.log('响应状态:', response.status);
+            console.log('响应URL:', response.url);
+            if (!response.ok) {
+                if (response.status === 401) {
+                    window.location.href = '/login';
+                }
+                throw new Error('API响应失败: ' + response.status + ' ' + response.statusText);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('获取到的模型数据用于选择器:', data);
+            console.log('数据类型:', typeof data);
+            
+            // 处理API返回的包装对象
+            const models = data.success && data.models ? data.models : [];
+            console.log('处理后的模型数组:', models);
+            console.log('模型数量:', models.length);
+            
+            modelSelector.innerHTML = '';
+            
+            if (models.length === 0) {
+                console.log('模型数组为空');
+                modelSelector.innerHTML = '<option value="">暂无模型</option>';
+                return;
+            }
+            
+            // 添加默认选项
+            const defaultOption = document.createElement('option');
+            defaultOption.value = '';
+            defaultOption.textContent = '请选择模型';
+            modelSelector.appendChild(defaultOption);
+            
+            // 开始添加模型选项...
+            console.log('开始添加模型选项...');
+            
+            // 添加模型选项
+            let firstModelId = null;
+            let firstModelName = '';
+            
+            models.forEach((model, index) => {
+                console.log('处理模型:', model);
+                if (model && typeof model === 'object' && model.id && model.name) {
+                    const option = document.createElement('option');
+                    option.value = model.id;
+                    option.textContent = model.name;
+                    modelSelector.appendChild(option);
+                    console.log('添加模型选项:', model.name, 'ID:', model.id);
+                    
+                    // 保存第一个模型的ID和名称
+                    if (index === 0) {
+                        firstModelId = model.id;
+                        firstModelName = model.name;
+                        console.log('保存第一个模型:', firstModelName, 'ID:', firstModelId);
+                    }
+                } else {
+                    console.error('无效的模型数据:', model);
+                }
+            });
+            
+            // 自动选择第一个模型作为默认模型
+            if (firstModelId) {
+                console.log('自动选择默认模型:', firstModelName, 'ID:', firstModelId);
+                currentModelId = firstModelId;
+                modelSelector.value = firstModelId;
+                console.log('设置当前模型ID:', currentModelId);
+                console.log('设置选择器值:', firstModelId);
+                console.log('选择器当前值:', modelSelector.value);
+                
+                // 更新聊天界面提示
+                const chatMessages = document.getElementById('chatMessages');
+                if (chatMessages) {
+                    chatMessages.innerHTML = `
+                        <div class="mb-3 text-left">
+                            <div class="inline-block max-w-80 p-3 rounded bg-info text-white">
+                                <strong>系统:</strong> 你好！已自动选择默认模型 ${firstModelName}，请发送消息开始对话。
+                            </div>
+                        </div>
+                    `;
+                    console.log('更新聊天界面提示');
+                } else {
+                    console.error('Chat messages element not found!');
+                }
+            }
+            
+            console.log('模型选择器加载完成');
+            console.log('最终选择器选项数量:', modelSelector.options.length);
+            console.log('最终当前模型ID:', currentModelId);
+        })
+        .catch(error => {
+            console.error('加载模型选择器错误:', error);
+            console.error('错误堆栈:', error.stack);
+            if (error.message.includes('401')) {
+                window.location.href = '/login';
+            } else {
+                modelSelector.innerHTML = '<option value="">加载失败，请刷新页面</option>';
+            }
+        });
     }
     
     // 创建模型卡片
     function createModelCard(model) {
         const card = document.createElement('div');
-        card.className = 'space-y-4';
+        const provider = model.api_url.includes('siliconflow') ? 'SiliconFlow' : 'openai';
+        const providerImage = provider === 'SiliconFlow' ? 'https://design.gemcoder.com/api/searchImage?query=siliconflow%20ai%20logo%2C%20blue%20technology%20icon%2C%20digital%20art&width=60&height=60' : 'https://design.gemcoder.com/api/searchImage?query=openai%20logo%2C%20green%20technology%20icon%2C%20digital%20art&width=60&height=60';
+        
         card.innerHTML = `
-            <div class="bg-dark text-white border ${model.is_active ? 'border-success' : 'border-dark-lighter'} rounded-lg shadow-lg p-4 h-100">
+            <div class="bg-dark text-white border ${model.is_active ? 'border-success' : 'border-dark-lighter'} rounded-lg shadow-lg p-6 h-100 cursor-pointer transition-all hover:shadow-xl hover:scale-[1.02]" onclick="selectModelInChat(${model.id}, '${model.name}')">
                 <div class="flex justify-between items-center mb-4">
                     <div>
-                        <h5 class="font-bold">${model.name}</h5>
+                        <h5 class="font-bold text-lg">${model.name}</h5>
                         <p class="text-sm text-gray-400">${model.model_name}</p>
                     </div>
-                    <div>
-                        <label class="switch">
-                            <input type="checkbox" ${model.is_active ? 'checked' : ''} onchange="toggleModel(${model.id}, this.checked)">
-                            <span class="slider round"></span>
-                        </label>
+                    <div class="flex items-center">
+                        <img src="${providerImage}" alt="${provider}" class="w-12 h-12 mr-3 rounded-full">
                     </div>
                 </div>
                 
-                <div class="mb-3">
+                <div class="mb-4">
                     <div class="text-sm text-gray-400">服务提供商</div>
-                    <div>${model.api_url.includes('siliconflow') ? 'SiliconFlow' : 'openai'}</div>
-                </div>
-                
-                <div class="mb-3">
-                    <div class="text-sm text-gray-400">Token消耗</div>
-                    <div>0</div>
+                    <div>${provider}</div>
                 </div>
                 
                 <div class="mb-4">
                     <div class="text-sm text-gray-400">接口状态</div>
-                    <div class="text-success"><i class="fas fa-check-circle"></i> 已配置</div>
+                    <div class="text-success"><i class="fas fa-check-circle"></i> ${model.is_active ? '已启用' : '已禁用'}</div>
                 </div>
                 
-                <div class="flex space-x-2">
-                    <button class="px-3 py-1 bg-info hover:bg-info/90 text-white text-xs rounded-lg transition-colors flex-1" onclick="testModel(${model.id}, '${model.name}')">
-                        <i class="fas fa-comment-dots mr-1"></i> 测试对话
-                    </button>
-                    <button class="px-3 py-1 bg-primary hover:bg-primary/90 text-white text-xs rounded-lg transition-colors flex-1" onclick="editModel(${model.id})">
+                <div class="flex items-center justify-between mt-6">
+                    <div class="text-xs text-gray-400">点击卡片选择此模型</div>
+                    <button class="px-3 py-1 bg-primary hover:bg-primary/90 text-white text-xs rounded-lg transition-colors" onclick="event.stopPropagation(); editModel(${model.id})">
                         <i class="fas fa-edit mr-1"></i> 编辑
-                    </button>
-                    <button class="px-3 py-1 bg-danger hover:bg-danger/90 text-white text-xs rounded-lg transition-colors flex-1" onclick="deleteModel(${model.id})">
-                        <i class="fas fa-trash mr-1"></i> 删除
                     </button>
                 </div>
             </div>
@@ -219,58 +427,33 @@
         return card;
     }
     
-    // 切换模型状态
-    function toggleModel(modelId, isActive) {
-        fetch(`/ai/models/${modelId}`, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ is_active: isActive })
-        })
-        .then(response => response.json())
-        .then(data => {
-            loadModels();
-        })
-        .catch(error => {
-            console.error('Error toggling model:', error);
-        });
-    }
-    
-    // 加载Token使用统计
-    function loadTokenStats() {
-        fetch('/ai/token-usage')
-            .then(response => response.json())
-            .then(stats => {
-                const tokenStats = document.getElementById('tokenStats');
-                tokenStats.innerHTML = '';
-                
-                if (stats.length === 0) {
-                    tokenStats.innerHTML = '<div class="text-center text-gray-400">暂无Token使用数据</div>';
-                    return;
-                }
-                
-                stats.forEach(stat => {
-                    const statCard = document.createElement('div');
-                    statCard.className = 'space-y-4';
-                    statCard.innerHTML = `
-                        <div class="bg-dark text-white border border-info rounded-lg shadow-lg p-4 h-100">
-                            <div class="mb-3">
-                                <h6 class="font-bold text-info">${stat.model_name}</h6>
-                            </div>
-                            <div class="space-y-2">
-                                <p class="text-sm"><strong>提示词Token:</strong> ${stat.total_prompt_tokens}</p>
-                                <p class="text-sm"><strong>回复Token:</strong> ${stat.total_completion_tokens}</p>
-                                <p class="text-sm font-bold text-info"><strong>总Token:</strong> ${stat.total_tokens}</p>
-                            </div>
-                        </div>
-                    `;
-                    tokenStats.appendChild(statCard);
-                });
-            })
-            .catch(error => {
-                console.error('Error loading token stats:', error);
-            });
+    // 选择模型到聊天对话框
+    function selectModelInChat(modelId, modelName) {
+        currentModelId = modelId;
+        const modelSelector = document.getElementById('modelSelector');
+        
+        // 更新选择器
+        for (let i = 0; i < modelSelector.options.length; i++) {
+            if (modelSelector.options[i].value == modelId) {
+                modelSelector.selectedIndex = i;
+                break;
+            }
+        }
+        
+        // 更新聊天界面
+        document.getElementById('chatMessages').innerHTML = `
+            <div class="mb-3 text-left">
+                <div class="d-inline-block max-w-80 p-3 rounded bg-info text-white">
+                    <strong>系统:</strong> 你好！已选择 ${modelName}，请发送消息开始对话。
+                </div>
+            </div>
+        `;
+        document.getElementById('chatInput').value = '';
+        document.getElementById('tokenUsageInfo').textContent = '本次消耗: 0 tokens | 总消耗: 0 tokens';
+        
+        // 滚动到聊天区域
+        const chatContainer = document.getElementById('chatContainer');
+        chatContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
     
     // 打开模型模态框
@@ -305,7 +488,9 @@
             isActive.checked = true;
         }
         
-        $('#modelModal').modal('show');
+        // 显示模态框
+        modal.classList.remove('hidden');
+        modal.classList.add('fixed', 'inset-0', 'bg-black/50', 'flex', 'items-center', 'justify-center', 'z-50');
     }
     
     // 保存模型
@@ -344,8 +529,13 @@
         })
         .then(response => response.json())
         .then(data => {
-            $('#modelModal').modal('hide');
+            // 隐藏模态框
+            const modal = document.getElementById('modelModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('fixed', 'inset-0', 'bg-black/50', 'flex', 'items-center', 'justify-center', 'z-50');
+            
             loadModels();
+            loadModelSelector();
         })
         .catch(error => {
             console.error('Error saving model:', error);
@@ -354,51 +544,21 @@
     
     // 编辑模型
     function editModel(modelId) {
-        fetch('/ai/models')
+        fetch('/ai/models', {
+            cache: 'no-store' // 禁用缓存，确保获取最新数据
+        })
             .then(response => response.json())
-            .then(models => {
-                const model = models.find(m => m.id === modelId);
-                if (model) {
-                    openModelModal(model);
-                }
-            })
+        .then(data => {
+            // 处理API返回的包装对象
+            const models = data.success && data.models ? data.models : [];
+            const model = models.find(m => m.id === modelId);
+            if (model) {
+                openModelModal(model);
+            }
+        })
             .catch(error => {
                 console.error('Error loading model:', error);
             });
-    }
-    
-    // 删除模型
-    function deleteModel(modelId) {
-        if (confirm('确定要删除这个模型吗？')) {
-            fetch(`/ai/models/${modelId}`, {
-                method: 'DELETE'
-            })
-            .then(response => response.json())
-            .then(data => {
-                loadModels();
-                loadTokenStats();
-            })
-            .catch(error => {
-                console.error('Error deleting model:', error);
-            });
-        }
-    }
-    
-    // 测试模型
-    function testModel(modelId, modelName) {
-        currentModelId = modelId;
-        document.getElementById('chatModalLabel').textContent = `模型测试 - ${modelName}`;
-        document.getElementById('chatMessages').innerHTML = `
-            <div class="mb-3 text-left">
-                <div class="d-inline-block max-w-80 p-3 rounded bg-info text-white">
-                    <strong>系统:</strong> 你好！我是该模型的测试助手，请发送消息开始测试连接。
-                </div>
-            </div>
-        `;
-        document.getElementById('chatInput').value = '';
-        document.getElementById('tokenUsageInfo').textContent = '本次消耗: 0 tokens | 总消耗: 0 tokens';
-        
-        $('#chatModal').modal('show');
     }
     
     // 发送消息
@@ -421,200 +581,76 @@
             <div class="d-inline-block max-w-80 p-3 rounded bg-secondary text-white">
                 <div class="flex items-center">
                     <span class="mr-2">思考中...</span>
-                    <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    <div class="flex space-x-1">
+                        <div class="w-2 h-2 bg-white rounded-full animate-bounce"></div>
+                        <div class="w-2 h-2 bg-white rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                        <div class="w-2 h-2 bg-white rounded-full animate-bounce" style="animation-delay: 0.4s"></div>
+                    </div>
                 </div>
             </div>
         `;
         chatMessages.appendChild(thinkingDiv);
         chatMessages.scrollTop = chatMessages.scrollHeight;
         
-        // 发送请求到服务器
-        fetch(`/ai/test-model/${currentModelId}`, {
+        // 发送请求到后端
+        fetch('/ai/chat', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ prompt: message })
+            body: JSON.stringify({
+                model_id: currentModelId,
+                message: message
+            })
         })
         .then(response => response.json())
         .then(data => {
             // 移除思考中状态
             document.getElementById('thinkingIndicator').remove();
             
-            if (data.error) {
-                addMessage('system', `错误: ${data.error}`);
-            } else {
-                addMessage('assistant', data.response);
-                document.getElementById('tokenUsageInfo').textContent = 
-                    `本次消耗: ${data.token_usage.total_tokens} tokens | 总消耗: ${data.token_usage.total_tokens} tokens`;
-                // 刷新Token统计
-                loadTokenStats();
-            }
+            // 添加模型回复
+            addMessage('model', data.response);
+            
+            // 更新Token使用信息
+            document.getElementById('tokenUsageInfo').textContent = `本次消耗: ${data.total_tokens} tokens | 总消耗: ${data.total_tokens} tokens`;
         })
         .catch(error => {
+            console.error('Error sending message:', error);
             // 移除思考中状态
             document.getElementById('thinkingIndicator').remove();
-            addMessage('system', `错误: ${error.message}`);
+            
+            // 添加错误消息
+            addMessage('system', '发送消息失败，请重试');
         });
     }
     
     // 添加消息到聊天界面
-    function addMessage(role, content) {
+    function addMessage(type, content) {
         const chatMessages = document.getElementById('chatMessages');
         const messageDiv = document.createElement('div');
-        messageDiv.className = `mb-3 ${role === 'user' ? 'text-right' : 'text-left'}`;
+        messageDiv.className = 'mb-3 text-left';
         
-        let messageClass = '';
-        let roleName = '';
-        
-        switch (role) {
-            case 'user':
-                messageClass = 'bg-primary text-white';
-                roleName = '你';
-                break;
-            case 'assistant':
-                messageClass = 'bg-secondary text-white';
-                roleName = 'AI';
-                break;
-            case 'system':
-                messageClass = 'bg-danger text-white';
-                roleName = '系统';
-                break;
+        if (type === 'user') {
+            messageDiv.innerHTML = `
+                <div class="inline-block max-w-80 p-3 rounded bg-primary text-white">
+                    <strong>你:</strong> ${content}
+                </div>
+            `;
+        } else if (type === 'model') {
+            messageDiv.innerHTML = `
+                <div class="inline-block max-w-80 p-3 rounded bg-secondary text-white">
+                    <strong>模型:</strong> ${content}
+                </div>
+            `;
+        } else if (type === 'system') {
+            messageDiv.innerHTML = `
+                <div class="inline-block max-w-80 p-3 rounded bg-danger text-white">
+                    <strong>系统:</strong> ${content}
+                </div>
+            `;
         }
-        
-        messageDiv.innerHTML = `
-            <div class="d-inline-block max-w-80 p-3 rounded ${messageClass}">
-                <strong>${roleName}:</strong> ${content}
-            </div>
-        `;
         
         chatMessages.appendChild(messageDiv);
         chatMessages.scrollTop = chatMessages.scrollHeight;
     }
 </script>
-
-<style>
-    /* 科技感样式 */
-    body {
-        background-color: #1a1a1a;
-        color: #ffffff;
-    }
-    
-    .bg-dark {
-        background-color: #121212 !important;
-    }
-    
-    .bg-secondary {
-        background-color: #1e1e1e !important;
-    }
-    
-    .bg-primary {
-        background: linear-gradient(135deg, #007bff 0%, #00c6ff 100%) !important;
-    }
-    
-    .bg-info {
-        background: linear-gradient(135deg, #17a2b8 0%, #36d1dc 100%) !important;
-    }
-    
-    .card {
-        transition: all 0.3s ease;
-        border-radius: 12px;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
-    }
-    
-    .card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
-    }
-    
-    .h-80 {
-        height: 80vh;
-    }
-    
-    .h-60 {
-        height: 60vh;
-    }
-    
-    .max-w-80 {
-        max-width: 80%;
-    }
-    
-    /* 开关样式 */
-    .switch {
-        position: relative;
-        display: inline-block;
-        width: 50px;
-        height: 24px;
-    }
-    
-    .switch input {
-        opacity: 0;
-        width: 0;
-        height: 0;
-    }
-    
-    .slider {
-        position: absolute;
-        cursor: pointer;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background-color: #444;
-        transition: .4s;
-        border-radius: 24px;
-    }
-    
-    .slider:before {
-        position: absolute;
-        content: "";
-        height: 16px;
-        width: 16px;
-        left: 4px;
-        bottom: 4px;
-        background-color: white;
-        transition: .4s;
-        border-radius: 50%;
-    }
-    
-    input:checked + .slider {
-        background-color: #28a745;
-    }
-    
-    input:focus + .slider {
-        box-shadow: 0 0 1px #28a745;
-    }
-    
-    input:checked + .slider:before {
-        transform: translateX(26px);
-    }
-    
-    /* 动画效果 */
-    @keyframes spin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
-    }
-    
-    .animate-spin {
-        animation: spin 1s linear infinite;
-    }
-    
-    /* 自定义滚动条 */
-    ::-webkit-scrollbar {
-        width: 8px;
-    }
-    
-    ::-webkit-scrollbar-track {
-        background: #1e1e1e;
-        border-radius: 4px;
-    }
-    
-    ::-webkit-scrollbar-thumb {
-        background: #444;
-        border-radius: 4px;
-    }
-    
-    ::-webkit-scrollbar-thumb:hover {
-        background: #555;
-    }
-</style>

@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数智舆情大数据可视化平台</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- ECharts 核心库 -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <!-- ECharts GL 库（用于3D地球） -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts-gl@2.0.9/dist/echarts-gl.min.js"></script>
+    <!-- ECharts 词云插件 -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts-wordcloud@2.1.0/dist/echarts-wordcloud.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0c1a2a;
+            color: #ffffff;
+            font-family: 'Microsoft YaHei', sans-serif;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            width: 100vw;
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 1fr 350px 1fr;
+            grid-template-rows: 60px auto 400px;
+            grid-gap: 10px;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+        
+        .header {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: rgba(14, 26, 44, 0.8);
+            border: 1px solid #1a365d;
+            border-radius: 4px;
+            padding: 0 20px;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            font-weight: bold;
+            color: #0ea5e9;
+            margin: 0;
+        }
+        
+        .header .time {
+            font-size: 14px;
+            color: #94a3b8;
+        }
+        
+        .stats {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            background-color: rgba(14, 26, 44, 0.8);
+            border: 1px solid #1a365d;
+            border-radius: 4px;
+            padding: 10px 0;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #ffffff;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 5px;
+        }
+        
+        .chart-container {
+            background-color: rgba(14, 26, 44, 0.8);
+            border: 1px solid #1a365d;
+            border-radius: 4px;
+            padding: 15px;
+            position: relative;
+            overflow: hidden;
+            min-height: 300px;
+        }
+        
+        .chart-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #e2e8f0;
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #1a365d;
+        }
+        
+        .chart {
+            width: 100%;
+            height: 250px;
+        }
+        
+        .earth-container {
+            grid-column: 2 / 3;
+            grid-row: 3 / 4;
+            background-color: rgba(14, 26, 44, 0.8);
+            border: 1px solid #1a365d;
+            border-radius: 4px;
+            padding: 10px;
+            position: relative;
+            overflow: hidden;
+            min-height: 400px;
+        }
+        
+        .earth {
+            width: 100%;
+            height: 100%;
+            min-height: 380px;
+        }
+        
+        .news-container {
+            grid-column: 3 / 4;
+            grid-row: 3 / 4;
+            background-color: rgba(14, 26, 44, 0.8);
+            border: 1px solid #1a365d;
+            border-radius: 4px;
+            padding: 10px;
+            overflow-y: auto;
+        }
+        
+        .news-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 8px 0;
+            border-bottom: 1px solid #1a365d;
+        }
+        
+        .news-title {
+            font-size: 12px;
+            color: #e2e8f0;
+            flex: 1;
+            margin-right: 10px;
+        }
+        
+        .news-time {
+            font-size: 12px;
+            color: #94a3b8;
+            white-space: nowrap;
+        }
+        
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #1e40af;
+            border-radius: 2px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3b82f6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1>数智舆情大数据可视化平台</h1>
+            <div class="time" id="current-time"></div>
+        </div>
+        
+        <!-- 统计数据 -->
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value">{{ total_data }}</div>
+                <div class="stat-label">总数据量</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">{{ today_new }}</div>
+                <div class="stat-label">今日新增</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">{{ ai_models }}</div>
+                <div class="stat-label">AI智库</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">{{ active_tasks }}</div>
+                <div class="stat-label">活跃任务</div>
+            </div>
+        </div>
+        
+        <!-- 左侧图表 -->
+        <div class="chart-container">
+            <div class="chart-title">数据来源分布</div>
+            <div class="chart" id="source-chart"></div>
+        </div>
+        
+        <!-- 中间图表 -->
+        <div class="chart-container">
+            <div class="chart-title">采集任务状态</div>
+            <div class="chart" id="task-chart"></div>
+        </div>
+        
+        <!-- 右侧图表 -->
+        <div class="chart-container">
+            <div class="chart-title">舆情趋势分析(近7天)</div>
+            <div class="chart" id="trend-chart"></div>
+        </div>
+        
+        <!-- 3D地球 -->
+        <div class="earth-container">
+            <div class="earth" id="earth-chart"></div>
+        </div>
+        
+        <!-- 热词云 -->
+        <div class="chart-container">
+            <div class="chart-title">热词云图</div>
+            <div class="chart" id="wordcloud-chart"></div>
+        </div>
+        
+        <!-- 实时舆情动态 -->
+        <div class="news-container">
+            <div class="chart-title">实时舆情动态</div>
+            <div id="news-list">
+                {% for news in real_time_news %}
+                <div class="news-item">
+                    <div class="news-title">{{ news.title }}</div>
+                    <div class="news-time">{{ news.time }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 更新当前时间
+        function updateTime() {
+            const now = new Date();
+            const timeStr = now.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            document.getElementById('current-time').textContent = timeStr;
+        }
+        
+        updateTime();
+        setInterval(updateTime, 1000);
+        
+        // 数据来源分布饼图
+        const sourceChart = echarts.init(document.getElementById('source-chart'));
+        const sourceOption = {
+            tooltip: {
+                trigger: 'item',
+                formatter: '{b}: {c} ({d}%)'
+            },
+            legend: {
+                orient: 'horizontal',
+                bottom: 10,
+                left: 'center',
+                textStyle: {
+                    color: '#e2e8f0',
+                    fontSize: 10
+                },
+                type: 'scroll'
+            },
+            series: [
+                {
+                    name: '数据来源',
+                    type: 'pie',
+                    radius: ['50%', '70%'],
+                    center: ['50%', '40%'],
+                    avoidLabelOverlap: false,
+                    itemStyle: {
+                        borderRadius: 5,
+                        borderColor: '#0c1a2a',
+                        borderWidth: 2
+                    },
+                    label: {
+                        show: false,
+                        position: 'center'
+                    },
+                    emphasis: {
+                        label: {
+                            show: true,
+                            fontSize: '14',
+                            fontWeight: 'bold',
+                            color: '#ffffff'
+                        }
+                    },
+                    labelLine: {
+                        show: false
+                    },
+                    data: {{ data_sources | tojson }}
+                }
+            ],
+            color: ['#0ea5e9', '#14b8a6', '#8b5cf6', '#f59e0b', '#ef4444', '#22c55e', '#10b981', '#6366f1']
+        };
+        sourceChart.setOption(sourceOption);
+        
+        // 采集任务状态柱状图
+        const taskChart = echarts.init(document.getElementById('task-chart'));
+        const taskOption = {
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'shadow'
+                }
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: ['待处理', '运行中', '已完成', '失败'],
+                axisLine: {
+                    lineStyle: {
+                        color: '#475569'
+                    }
+                },
+                axisLabel: {
+                    color: '#e2e8f0'
+                }
+            },
+            yAxis: {
+                type: 'value',
+                axisLine: {
+                    lineStyle: {
+                        color: '#475569'
+                    }
+                },
+                axisLabel: {
+                    color: '#e2e8f0'
+                },
+                splitLine: {
+                    lineStyle: {
+                        color: '#1e293b'
+                    }
+                }
+            },
+            series: [
+                {
+                    data: {{ task_status | tojson }},
+                    type: 'bar',
+                    itemStyle: {
+                        color: function(params) {
+                            const colors = ['#f59e0b', '#0ea5e9', '#22c55e', '#ef4444'];
+                            return colors[params.dataIndex];
+                        }
+                    }
+                }
+            ]
+        };
+        taskChart.setOption(taskOption);
+        
+        // 舆情趋势分析折线图
+        const trendChart = echarts.init(document.getElementById('trend-chart'));
+        const trendOption = {
+            tooltip: {
+                trigger: 'axis'
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                boundaryGap: false,
+                data: {{ trend_labels | tojson }},
+                axisLine: {
+                    lineStyle: {
+                        color: '#475569'
+                    }
+                },
+                axisLabel: {
+                    color: '#e2e8f0',
+                    rotate: 45
+                }
+            },
+            yAxis: {
+                type: 'value',
+                axisLine: {
+                    lineStyle: {
+                        color: '#475569'
+                    }
+                },
+                axisLabel: {
+                    color: '#e2e8f0'
+                },
+                splitLine: {
+                    lineStyle: {
+                        color: '#1e293b'
+                    }
+                }
+            },
+            series: [
+                {
+                    data: {{ trend_data | tojson }},
+                    type: 'line',
+                    smooth: true,
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(14, 165, 233, 0.5)' },
+                            { offset: 1, color: 'rgba(14, 165, 233, 0.1)' }
+                        ])
+                    },
+                    lineStyle: {
+                        color: '#0ea5e9'
+                    },
+                    itemStyle: {
+                        color: '#0ea5e9'
+                    }
+                }
+            ]
+        };
+        trendChart.setOption(trendOption);
+        
+        // 3D地球可视化
+        const earthChart = echarts.init(document.getElementById('earth-chart'));
+        
+        // 3D地球配置
+        function create3DEarth() {
+            try {
+                console.log('尝试初始化3D地球...');
+                
+                // 检查WebGL支持
+                const canvas = document.createElement('canvas');
+                const webglSupported = !!window.WebGLRenderingContext && 
+                                      (canvas.getContext('webgl') || canvas.getContext('experimental-webgl'));
+                
+                // 检查ECharts GL是否加载
+                if (typeof echarts.gl !== 'undefined' && webglSupported) {
+                    console.log('WebGL和ECharts GL支持，初始化3D地球');
+                    
+                    const earthOption = {
+                        backgroundColor: 'transparent',
+                        globe: {
+                            // 使用内置默认纹理
+                            shading: 'lambert',
+                            light: {
+                                main: {
+                                    intensity: 1.2
+                                },
+                                ambient: {
+                                    intensity: 0.6
+                                }
+                            },
+                            viewControl: {
+                                autoRotate: true,
+                                autoRotateSpeed: 1,
+                                distance: 200,
+                                minDistance: 180,
+                                maxDistance: 300
+                            }
+                        },
+                        series: []
+                    };
+                    
+                    earthChart.setOption(earthOption);
+                    console.log('3D地球初始化成功');
+                    return true;
+                } else {
+                    console.log('WebGL或ECharts GL不支持，使用白色球体作为备用方案');
+                    return false;
+                }
+            } catch (e) {
+                console.error('3D地球加载失败:', e);
+                return false;
+            }
+        }
+        
+        // 备用方案：白色球体
+        function createWhiteBall() {
+            try {
+                console.log('初始化白色球体作为备用方案...');
+                
+                const ballOption = {
+                    backgroundColor: 'transparent',
+                    title: {
+                        text: '全球监控',
+                        left: 'center',
+                        top: 10,
+                        textStyle: {
+                            color: '#ffffff',
+                            fontSize: 14
+                        }
+                    },
+                    graphic: {
+                        elements: [
+                            // 白色球体主体
+                            {
+                                type: 'circle',
+                                left: 'center',
+                                top: 'center',
+                                shape: {
+                                    r: 120
+                                },
+                                style: {
+                                    fill: {
+                                        type: 'radial',
+                                        x: 0.5,
+                                        y: 0.5,
+                                        r: 0.8,
+                                        colorStops: [{
+                                            offset: 0, color: '#ffffff' // 中心白色
+                                        }, {
+                                            offset: 1, color: '#e2e8f0' // 边缘浅灰色
+                                        }]
+                                    },
+                                    stroke: '#ffffff',
+                                    lineWidth: 2
+                                }
+                            },
+                            // 球体高光效果
+                            {
+                                type: 'circle',
+                                left: 'center',
+                                top: 'center',
+                                shape: {
+                                    r: 80
+                                },
+                                style: {
+                                    fill: {
+                                        type: 'radial',
+                                        x: 0.3,
+                                        y: 0.3,
+                                        r: 0.5,
+                                        colorStops: [{
+                                            offset: 0, color: 'rgba(255, 255, 255, 0.3)' // 高光
+                                        }, {
+                                            offset: 1, color: 'rgba(255, 255, 255, 0)' // 透明
+                                        }]
+                                    },
+                                    stroke: 'none'
+                                }
+                            },
+                            // 赤道线
+                            {
+                                type: 'circle',
+                                left: 'center',
+                                top: 'center',
+                                shape: {
+                                    r: 120
+                                },
+                                style: {
+                                    fill: 'none',
+                                    stroke: 'rgba(255, 255, 255, 0.3)',
+                                    lineWidth: 1
+                                }
+                            },
+                            // 经线
+                            {
+                                type: 'line',
+                                left: 'center',
+                                top: 'center',
+                                shape: {
+                                    x1: -120,
+                                    y1: 0,
+                                    x2: 120,
+                                    y2: 0
+                                },
+                                style: {
+                                    stroke: 'rgba(255, 255, 255, 0.3)',
+                                    lineWidth: 1
+                                }
+                            },
+                            {
+                                type: 'line',
+                                left: 'center',
+                                top: 'center',
+                                shape: {
+                                    x1: 0,
+                                    y1: -120,
+                                    x2: 0,
+                                    y2: 120
+                                },
+                                style: {
+                                    stroke: 'rgba(255, 255, 255, 0.3)',
+                                    lineWidth: 1
+                                }
+                            }
+                        ]
+                    },
+                    series: [{
+                        type: 'effectScatter',
+                        coordinateSystem: 'none',
+                        data: [
+                            {name: '北京', value: [0, 0, 100]},
+                            {name: '纽约', value: [60, 30, 80]},
+                            {name: '伦敦', value: [40, 50, 70]}
+                        ],
+                        symbolSize: function(val) {
+                            return val[2] / 5;
+                        },
+                        showEffectOn: 'render',
+                        rippleEffect: {
+                            brushType: 'stroke',
+                            color: '#ffffff'
+                        },
+                        itemStyle: {
+                            color: '#ffffff'
+                        },
+                        emphasis: {
+                            scale: true
+                        },
+                        zlevel: 1
+                    }]
+                };
+                
+                earthChart.setOption(ballOption);
+                console.log('白色球体初始化成功');
+                return true;
+            } catch (e) {
+                console.error('白色球体加载失败:', e);
+                return false;
+            }
+        }
+        
+        // 初始化地球可视化
+        console.log('开始初始化地球可视化...');
+        if (!create3DEarth()) {
+            console.log('3D地球初始化失败，使用白色球体作为备用方案');
+            createWhiteBall();
+        }
+        // 热词云图
+        const wordcloudChart = echarts.init(document.getElementById('wordcloud-chart'));
+        const wordcloudOption = {
+            tooltip: {},
+            series: [{
+                type: 'wordCloud',
+                shape: 'circle',
+                left: 'center',
+                top: 'center',
+                width: '90%',
+                height: '90%',
+                right: null,
+                bottom: null,
+                sizeRange: [12, 60],
+                rotationRange: [-90, 90],
+                rotationStep: 45,
+                gridSize: 8,
+                drawOutOfBound: false,
+                textStyle: {
+                    fontFamily: 'sans-serif',
+                    fontWeight: 'bold',
+                    color: function () {
+                        return 'rgb(' + [
+                            Math.round(Math.random() * 160 + 50),
+                            Math.round(Math.random() * 160 + 50),
+                            Math.round(Math.random() * 160 + 50)
+                        ].join(',') + ')';
+                    }
+                },
+                emphasis: {
+                    focus: 'self',
+                    textStyle: {
+                        shadowBlur: 10,
+                        shadowColor: '#333'
+                    }
+                },
+                data: {{ hot_words | tojson }}
+            }]
+        };
+        wordcloudChart.setOption(wordcloudOption);
+        
+        // 响应式调整
+        window.addEventListener('resize', function() {
+            sourceChart.resize();
+            taskChart.resize();
+            trendChart.resize();
+            earthChart.resize();
+            wordcloudChart.resize();
+        });
+    </script>
+</body>
+</html>

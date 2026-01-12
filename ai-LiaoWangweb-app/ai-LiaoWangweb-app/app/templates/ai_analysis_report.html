@@ -1,0 +1,623 @@
+{% extends "dashboard.html" %}
+{% block title %}AI分析报告{% endblock %}
+{% block content %}
+    <!-- AI分析报告页面内容部分 -->
+    <div class="space-y-6" id="ai-analysis-report-page">
+        <!-- 页面标题 -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+            <div>
+                <h1 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-white">AI分析报告</h1>
+                <p class="text-gray-400 mt-1">通过自然语言与大模型对话，分析数据库中的采集数据</p>
+            </div>
+            <div class="mt-4 md:mt-0">
+                <button id="clearChatBtn" class="px-4 py-2 bg-dark-lighter hover:bg-dark-lighter/80 text-sm font-medium rounded-lg transition-colors flex items-center">
+                    <i class="fas fa-trash-alt mr-2"></i> 清空对话
+                </button>
+            </div>
+        </div>
+        
+        <!-- 对话区域 -->
+        <div class="bg-dark-light rounded-xl p-5 border border-dark-lighter">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-white">对话分析</h2>
+                <div class="flex items-center gap-2">
+                    <span id="modelStatus" class="bg-dark border border-dark-lighter text-white text-sm rounded-lg px-3 py-2">
+                        加载模型中...
+                    </span>
+                </div>
+            </div>
+            
+            <!-- 对话历史 -->
+            <div id="chatHistory" class="bg-dark rounded-lg p-4 mb-4 max-h-[60vh] overflow-y-auto space-y-4">
+                <!-- 系统欢迎消息 -->
+                <div class="flex items-start">
+                    <div class="flex-shrink-0 mr-3">
+                        <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                    </div>
+                    <div class="flex-1">
+                        <div class="bg-dark-lighter rounded-lg p-3 max-w-[80%]">
+                            <div class="text-sm text-gray-300">您好！我是AI分析助手，可以帮助您分析数据库中的采集数据。您可以：</div>
+                            <div class="text-sm text-gray-400 mt-2">
+                                <ul class="list-disc list-inside space-y-1">
+                                    <li>查询采集结果数据</li>
+                                    <li>分析深度采集内容</li>
+                                    <li>生成数据报表和图表</li>
+                                    <li>进行自然语言对话</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 输入区域 -->
+            <div class="flex space-x-2">
+                <input type="text" id="chatInput" placeholder="请输入您的问题，例如：分析最近一周的采集数据..." class="flex-1 bg-dark border border-dark-lighter text-white text-sm rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+                <button id="sendChatBtn" class="px-4 py-2 bg-primary hover:bg-primary/90 text-sm font-medium rounded-lg transition-colors flex items-center">
+                    <i class="fas fa-paper-plane mr-2"></i> 发送
+                </button>
+            </div>
+        </div>
+        
+        <!-- 图表展示区域 -->
+        <div class="bg-dark-light rounded-xl p-5 border border-dark-lighter">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-white">数据可视化</h2>
+                <div class="flex items-center gap-2">
+                    <button id="refreshChartsBtn" class="px-3 py-1 bg-dark-lighter hover:bg-dark-lighter/80 text-xs font-medium rounded transition-colors flex items-center">
+                        <i class="fas fa-sync-alt mr-1"></i> 刷新图表
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 图表容器 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- 采集数据分布饼图 -->
+                <div class="bg-dark rounded-lg p-4">
+                    <h3 class="text-sm font-medium text-gray-300 mb-3">采集数据来源分布</h3>
+                    <div id="sourceDistributionChart" class="w-full h-64"></div>
+                </div>
+                
+                <!-- 采集趋势折线图 -->
+                <div class="bg-dark rounded-lg p-4">
+                    <h3 class="text-sm font-medium text-gray-300 mb-3">采集数据趋势</h3>
+                    <div id="collectionTrendChart" class="w-full h-64"></div>
+                </div>
+                
+                <!-- 深度采集状态柱状图 -->
+                <div class="bg-dark rounded-lg p-4">
+                    <h3 class="text-sm font-medium text-gray-300 mb-3">深度采集状态</h3>
+                    <div id="deepCollectionStatusChart" class="w-full h-64"></div>
+                </div>
+                
+                <!-- 自定义图表容器 -->
+                <div class="bg-dark rounded-lg p-4">
+                    <h3 class="text-sm font-medium text-gray-300 mb-3">自定义分析</h3>
+                    <div id="customAnalysisChart" class="w-full h-64 flex items-center justify-center">
+                        <div class="text-gray-500 text-sm">
+                            <i class="fas fa-chart-bar text-2xl mb-2"></i>
+                            <div>通过对话生成自定义图表</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script>
+    // 全局变量
+    let selectedModelId = '';
+    let eventSource = null;
+    
+    // 页面加载完成后初始化
+    function initAIAnalysisPage() {
+        console.log('AI分析报告页面初始化');
+        try {
+            loadAIModels();
+            initializeCharts();
+            bindEvents();
+            console.log('AI分析报告页面初始化完成');
+        } catch (error) {
+            console.error('初始化AI分析报告页面时出错:', error);
+        }
+    }
+    
+    // 页面加载完成后初始化
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAIAnalysisPage);
+    } else {
+        // 如果DOM已经加载完成，直接初始化
+        initAIAnalysisPage();
+    }
+    
+    // 加载AI模型列表并自动选择第一个模型
+    function loadAIModels() {
+        fetch('/ai/models', {
+            credentials: 'include'
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('API返回的模型数据:', data);
+                // 处理实际的API响应格式
+                const models = data.models || [];
+                if (models.length > 0) {
+                    // 自动选择第一个模型
+                    selectedModelId = models[0].id;
+                    const modelName = models[0].name;
+                    const modelStatus = document.getElementById('modelStatus');
+                    modelStatus.textContent = `使用模型: ${modelName}`;
+                    console.log('自动选择默认模型:', modelName, 'ID:', selectedModelId);
+                } else {
+                    const modelStatus = document.getElementById('modelStatus');
+                    modelStatus.textContent = '无可用模型';
+                    console.error('无可用AI模型');
+                }
+            })
+            .catch(error => {
+                console.error('加载AI模型失败:', error);
+                const modelStatus = document.getElementById('modelStatus');
+                modelStatus.textContent = '加载模型失败';
+            });
+    }
+    
+    // 初始化图表
+    function initializeCharts() {
+        // 采集数据来源分布饼图
+        const sourceChart = echarts.init(document.getElementById('sourceDistributionChart'));
+        const sourceOption = {
+            tooltip: {
+                trigger: 'item'
+            },
+            legend: {
+                orient: 'vertical',
+                left: 'left',
+                textStyle: {
+                    color: '#ccc'
+                }
+            },
+            series: [
+                {
+                    name: '来源分布',
+                    type: 'pie',
+                    radius: '60%',
+                    data: [
+                        { value: 0, name: '暂无数据' }
+                    ],
+                    emphasis: {
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowOffsetX: 0,
+                            shadowColor: 'rgba(0, 0, 0, 0.5)'
+                        }
+                    },
+                    label: {
+                        color: '#ccc'
+                    }
+                }
+            ]
+        };
+        sourceChart.setOption(sourceOption);
+        
+        // 采集趋势折线图
+        const trendChart = echarts.init(document.getElementById('collectionTrendChart'));
+        const trendOption = {
+            tooltip: {
+                trigger: 'axis'
+            },
+            legend: {
+                data: ['采集数量'],
+                textStyle: {
+                    color: '#ccc'
+                }
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                boundaryGap: false,
+                data: ['加载中...'],
+                axisLabel: {
+                    color: '#ccc'
+                }
+            },
+            yAxis: {
+                type: 'value',
+                axisLabel: {
+                    color: '#ccc'
+                }
+            },
+            series: [
+                {
+                    name: '采集数量',
+                    type: 'line',
+                    stack: 'Total',
+                    data: [0],
+                    itemStyle: {
+                        color: '#3b82f6'
+                    },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(59, 130, 246, 0.5)' },
+                            { offset: 1, color: 'rgba(59, 130, 246, 0.1)' }
+                        ])
+                    }
+                }
+            ]
+        };
+        trendChart.setOption(trendOption);
+        
+        // 深度采集状态柱状图
+        const statusChart = echarts.init(document.getElementById('deepCollectionStatusChart'));
+        const statusOption = {
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'shadow'
+                }
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: ['加载中...'],
+                axisLabel: {
+                    color: '#ccc'
+                }
+            },
+            yAxis: {
+                type: 'value',
+                axisLabel: {
+                    color: '#ccc'
+                }
+            },
+            series: [
+                {
+                    data: [0],
+                    type: 'bar',
+                    itemStyle: {
+                        color: '#3b82f6'
+                    }
+                }
+            ]
+        };
+        statusChart.setOption(statusOption);
+        
+        // 响应式调整
+        window.addEventListener('resize', function() {
+            sourceChart.resize();
+            trendChart.resize();
+            statusChart.resize();
+        });
+        
+        // 初始化时获取数据
+        fetchStatsData();
+    }
+    
+    // 获取统计数据
+    function fetchStatsData() {
+        fetch('/ai/analysis', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            credentials: 'include',
+            body: JSON.stringify({
+                message: '获取统计数据',
+                model_id: selectedModelId
+            })
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            // 使用SSE接收流式响应
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let fullResponse = '';
+            
+            return reader.read().then(function processChunk({ done, value }) {
+                if (done) {
+                    // 处理完成
+                    return;
+                }
+                
+                // 解码并处理数据
+                const chunk = decoder.decode(value, { stream: true });
+                const lines = chunk.split('\n');
+                
+                for (const line of lines) {
+                    if (line.startsWith('data: ')) {
+                        const dataStr = line.substring(6);
+                        if (dataStr) {
+                            try {
+                                const data = JSON.parse(dataStr);
+                                
+                                if (data.type === 'done' && data.query_result) {
+                                    // 处理查询结果
+                                    handleQueryResult(data.query_result);
+                                }
+                            } catch (error) {
+                                console.error('解析SSE数据失败:', error);
+                            }
+                        }
+                    }
+                }
+                
+                return reader.read().then(processChunk);
+            });
+        })
+        .catch(error => {
+            console.error('获取统计数据失败:', error);
+        });
+    }
+    
+    // 绑定事件
+    function bindEvents() {
+        // 发送消息
+        document.getElementById('sendChatBtn').addEventListener('click', sendMessage);
+        document.getElementById('chatInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        // 清空对话
+        document.getElementById('clearChatBtn').addEventListener('click', clearChat);
+        
+        // 刷新图表
+        document.getElementById('refreshChartsBtn').addEventListener('click', function() {
+            // 重新获取数据并更新图表
+            fetchStatsData();
+        });
+    }
+    
+    // 发送消息
+    function sendMessage() {
+        const chatInput = document.getElementById('chatInput');
+        const message = chatInput.value.trim();
+        
+        if (!message) return;
+        if (!selectedModelId) {
+            alert('请选择AI模型');
+            return;
+        }
+        
+        // 关闭之前的EventSource
+        if (eventSource) {
+            eventSource.close();
+            eventSource = null;
+        }
+        
+        // 添加用户消息到对话历史
+        addMessageToHistory('user', message);
+        chatInput.value = '';
+        
+        // 显示AI正在输入
+        const aiTypingId = addMessageToHistory('ai', '', true);
+        let fullResponse = '';
+        
+        // 发送POST请求启动分析
+        fetch('/ai/analysis', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            credentials: 'include',
+            body: JSON.stringify({
+                message: message,
+                model_id: selectedModelId
+            })
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                // 使用SSE接收流式响应
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder('utf-8');
+                
+                return reader.read().then(function processChunk({ done, value }) {
+                    if (done) {
+                        // 处理完成
+                        updateMessageInHistory(aiTypingId, fullResponse || '分析完成');
+                        return;
+                    }
+                    
+                    // 解码并处理数据
+                    const chunk = decoder.decode(value, { stream: true });
+                    const lines = chunk.split('\n');
+                    
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const dataStr = line.substring(6);
+                            if (dataStr) {
+                                try {
+                                    const data = JSON.parse(dataStr);
+                                    
+                                    if (data.type === 'text') {
+                                        // 累积响应内容
+                                        fullResponse += data.content;
+                                        // 更新消息显示
+                                        updateMessageInHistory(aiTypingId, fullResponse);
+                                    } else if (data.type === 'done') {
+                                        // 处理完成事件
+                                        fullResponse = data.content;
+                                        updateMessageInHistory(aiTypingId, fullResponse);
+                                        
+                                        // 处理查询结果，可能包含图表数据
+                                        if (data.query_result) {
+                                            handleQueryResult(data.query_result);
+                                        }
+                                    }
+                                } catch (error) {
+                                    console.error('解析SSE数据失败:', error);
+                                }
+                            }
+                        }
+                    }
+                    
+                    return reader.read().then(processChunk);
+                });
+            })
+            .catch(error => {
+                console.error('发送消息失败:', error);
+                updateMessageInHistory(aiTypingId, '抱歉，处理您的请求时出现错误');
+            });
+    }
+    
+    // 处理查询结果
+    function handleQueryResult(queryResult) {
+        console.log('查询结果:', queryResult);
+        
+        // 根据查询结果更新图表
+        if (queryResult.type === 'stats') {
+            updateChartsWithStats(queryResult);
+        }
+    }
+    
+    // 根据统计数据更新图表
+    function updateChartsWithStats(stats) {
+        console.log('更新图表数据:', stats);
+        
+        // 更新来源分布饼图
+        if (stats.source_distribution) {
+            const sourceChart = echarts.getInstanceByDom(document.getElementById('sourceDistributionChart'));
+            if (sourceChart) {
+                const sourceData = Object.entries(stats.source_distribution).map(([name, value]) => ({
+                    name: name,
+                    value: value
+                }));
+                
+                sourceChart.setOption({
+                    series: [
+                        {
+                            data: sourceData
+                        }
+                    ]
+                });
+            }
+        }
+        
+        // 更新深度采集状态柱状图
+        if (stats.status_distribution) {
+            const statusChart = echarts.getInstanceByDom(document.getElementById('deepCollectionStatusChart'));
+            if (statusChart) {
+                const statusData = Object.entries(stats.status_distribution).map(([name, value]) => ({
+                    name: name,
+                    value: value
+                }));
+                
+                statusChart.setOption({
+                    xAxis: {
+                        data: statusData.map(item => item.name)
+                    },
+                    series: [
+                        {
+                            data: statusData.map(item => item.value)
+                        }
+                    ]
+                });
+            }
+        }
+    }
+    
+    // 添加消息到对话历史
+    function addMessageToHistory(sender, content, isTyping = false) {
+        const chatHistory = document.getElementById('chatHistory');
+        const messageId = 'msg_' + Date.now();
+        
+        const messageHTML = `
+            <div class="flex items-start ${sender === 'user' ? 'justify-end' : ''}" id="${messageId}">
+                ${sender === 'ai' ? `
+                    <div class="flex-shrink-0 mr-3">
+                        <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                    </div>
+                ` : ''}
+                <div class="flex-1 ${sender === 'user' ? 'text-right' : ''}">
+                    <div class="${sender === 'user' ? 'bg-primary text-white' : 'bg-dark-lighter'} rounded-lg p-3 max-w-[80%] ${sender === 'user' ? 'ml-auto' : ''}">
+                        ${isTyping ? `
+                            <div class="flex space-x-1">
+                                <div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
+                                <div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+                                <div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                            </div>
+                        ` : content}
+                    </div>
+                </div>
+                ${sender === 'user' ? `
+                    <div class="flex-shrink-0 ml-3">
+                        <div class="w-8 h-8 rounded-full bg-gray-600 flex items-center justify-center text-white">
+                            <i class="fas fa-user"></i>
+                        </div>
+                    </div>
+                ` : ''}
+            </div>
+        `;
+        
+        chatHistory.insertAdjacentHTML('beforeend', messageHTML);
+        chatHistory.scrollTop = chatHistory.scrollHeight;
+        
+        return messageId;
+    }
+    
+    // 更新消息内容
+    function updateMessageInHistory(messageId, content) {
+        const messageElement = document.getElementById(messageId);
+        if (messageElement) {
+            const contentElement = messageElement.querySelector('.rounded-lg');
+            if (contentElement) {
+                contentElement.innerHTML = content;
+            }
+        }
+    }
+    
+    // 清空对话
+    function clearChat() {
+        const chatHistory = document.getElementById('chatHistory');
+        chatHistory.innerHTML = `
+            <div class="flex items-start">
+                <div class="flex-shrink-0 mr-3">
+                    <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                </div>
+                <div class="flex-1">
+                    <div class="bg-dark-lighter rounded-lg p-3 max-w-[80%]">
+                        <div class="text-sm text-gray-300">您好！我是AI分析助手，可以帮助您分析数据库中的采集数据。您可以：</div>
+                        <div class="text-sm text-gray-400 mt-2">
+                            <ul class="list-disc list-inside space-y-1">
+                                <li>查询采集结果数据</li>
+                                <li>分析深度采集内容</li>
+                                <li>生成数据报表和图表</li>
+                                <li>进行自然语言对话</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+</script>
+{% endblock %}

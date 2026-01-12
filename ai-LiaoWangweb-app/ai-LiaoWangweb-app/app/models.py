@@ -71,3 +71,18 @@ class TokenUsage(db.Model):
     
     # Relationship
     model = db.relationship('AIModel', backref=db.backref('token_usages', lazy=True))
+
+class DeepCollection(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    source_id = db.Column(db.Integer, db.ForeignKey('collection_result.id'), nullable=False)
+    url = db.Column(db.String(500), nullable=False)
+    title = db.Column(db.String(255))
+    content = db.Column(db.Text)
+    status = db.Column(db.String(20), default='pending')  # pending, running, completed, failed
+    error_message = db.Column(db.Text)
+    is_success = db.Column(db.Boolean, default=False)
+    collected_at = db.Column(db.DateTime, server_default=db.func.current_timestamp())
+    updated_at = db.Column(db.DateTime, server_default=db.func.current_timestamp(), onupdate=db.func.current_timestamp())
+    
+    # Relationship
+    source = db.relationship('CollectionResult', backref=db.backref('deep_collections', lazy=True))

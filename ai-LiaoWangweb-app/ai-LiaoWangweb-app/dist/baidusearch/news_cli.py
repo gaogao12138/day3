@@ -6,6 +6,8 @@
 import requests
 from bs4 import BeautifulSoup
 import time
+import random
+from urllib.parse import quote
 
 
 def search_baidu_news(keyword, page=1, count=None):
@@ -21,22 +23,105 @@ def search_baidu_news(keyword, page=1, count=None):
         搜索结果列表
     """
     # 构建百度新闻搜索URL (使用主搜索页面的新闻过滤，更稳定)
-    url = f"https://www.baidu.com/s?tn=news&rtt=4&bsst=1&cl=2&wd={keyword}&pn={(page-1)*10}&rn=10"
+    encoded_keyword = quote(keyword)
+    url = f"https://www.baidu.com/s?tn=news&rtt=4&bsst=1&cl=2&wd={encoded_keyword}&pn={(page-1)*10}&rn=10"
+    
+    # User-Agent池
+    user_agents = [
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36',
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.3 Safari/605.1.15',
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36',
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:108.0) Gecko/20100101 Firefox/108.0',
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36',
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/107.0.0.0 Safari/537.36',
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:107.0) Gecko/20100101 Firefox/107.0',
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/107.0.0.0 Safari/537.36'
+    ]
+    
+    # 随机选择User-Agent
+    user_agent = random.choice(user_agents)
     
     # 设置请求头，模拟浏览器
     headers = {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+        'User-Agent': user_agent,
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+        'Accept-Language': 'zh-CN,zh;q=0.8,en-US;q=0.5,en;q=0.3',
+        'Connection': 'keep-alive',
+        'Upgrade-Insecure-Requests': '1',
+        'Referer': 'https://www.baidu.com/',
+        'Accept-Encoding': 'gzip, deflate, br',
+        'Cache-Control': 'max-age=0',
+        'DNT': '1',  # Do Not Track
+        'Sec-Fetch-Dest': 'document',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'same-origin',
+        'Sec-Fetch-User': '?1'
     }
     
+    # 创建会话对象，维护Cookie
+    session = requests.Session()
+    
+    # 代理IP列表（可根据实际情况更换）
+    proxies_list = [
+        # 这里可以添加实际的代理IP，格式为:
+        # 'http://username:password@proxy_ip:proxy_port'
+        # 例如: 'http://user:pass@123.45.67.89:8080'
+    ]
+    
     try:
+        # 添加随机延迟，模拟真实用户行为
+        time.sleep(random.uniform(1, 3))
+        
         # 发送请求
         print(f"正在请求百度新闻搜索: {url}")
-        response = requests.get(url, headers=headers, timeout=10)
+        print(f"使用User-Agent: {user_agent[:50]}...")
+        
+        # 随机选择代理IP（如果有）
+        proxies = None
+        if proxies_list:
+            proxies = {
+                'http': random.choice(proxies_list),
+                'https': random.choice(proxies_list)
+            }
+            print(f"使用代理IP: {proxies['http'][:30]}...")
+        
+        # 添加请求参数，模拟真实浏览器行为
+        params = {
+            'tn': 'news',
+            'rtt': '4',
+            'bsst': '1',
+            'cl': '2',
+            'wd': encoded_keyword,
+            'pn': (page-1)*10,
+            'rn': '10',
+            'ie': 'utf-8',
+            't': str(int(time.time() * 1000))  # 添加时间戳，避免缓存
+        }
+        
+        response = session.get(
+            'https://www.baidu.com/s', 
+            headers=headers, 
+            params=params,
+            timeout=15, 
+            allow_redirects=True,
+            proxies=proxies
+        )
         response.raise_for_status()  # 检查请求是否成功
         
         # 解析HTML
         html = response.text
+        
+        # 检查是否被反爬虫拦截
+        if "验证码" in html or "网络不给力" in html or "请输入验证码" in html or "ç½ç»ä¸ç»å" in html or "verify" in html.lower():
+            print("⚠️  被百度反爬虫机制拦截，返回采集失败")
+            return []  # 禁止模拟数据，返回空列表
+        
         results = parse_news_result(html)
+        
+        # 如果没有找到结果，返回空列表
+        if not results:
+            print("未找到新闻结果，返回空列表")
+            return []  # 无结果时返回空列表
         
         # 根据数量过滤
         if count and count > 0:
@@ -50,71 +135,8 @@ def search_baidu_news(keyword, page=1, count=None):
         import traceback
         traceback.print_exc()
         
-        # 失败时返回模拟数据作为备份
-        return generate_mock_results(keyword, page, count)
-
-def generate_mock_results(keyword, page=1, count=None):
-    """
-    生成模拟数据作为备份
-    
-    Args:
-        keyword: 搜索关键字
-        page: 页码，默认为1
-        count: 结果数量，默认为None（全部）
-        
-    Returns:
-        模拟结果列表
-    """
-    mock_results = [
-        {
-            '标题': f'{keyword}在医疗领域的最新应用',
-            '链接': f'https://example.com/news1?keyword={keyword}',
-            '摘要': f'{keyword}技术正在 revolutionize医疗行业，从诊断到治疗都展现出巨大潜力。',
-            '来源': '科技日报',
-            '时间': '2024-01-08',
-            '封面': 'https://picsum.photos/seed/healthcare/300/200'
-        },
-        {
-            '标题': f'{keyword}如何改变我们的生活',
-            '链接': f'https://example.com/news2?keyword={keyword}',
-            '摘要': f'从智能助手到自动驾驶，{keyword}正在各个领域发挥重要作用。',
-            '来源': '人民日报',
-            '时间': '2024-01-07',
-            '封面': 'https://picsum.photos/seed/dailylife/300/200'
-        },
-        {
-            '标题': f'{keyword}相关问题探讨',
-            '链接': f'https://example.com/news3?keyword={keyword}',
-            '摘要': f'随着{keyword}的发展，相关问题日益凸显，需要我们认真思考和应对。',
-            '来源': '光明日报',
-            '时间': '2024-01-06',
-            '封面': 'https://picsum.photos/seed/discussion/300/200'
-        },
-        {
-            '标题': f'中国{keyword}发展现状',
-            '链接': f'https://example.com/news4?keyword={keyword}',
-            '摘要': f'中国{keyword}行业凭借技术创新，在国际竞争中崭露头角。',
-            '来源': '经济日报',
-            '时间': '2024-01-05',
-            '封面': 'https://picsum.photos/seed/china/300/200'
-        },
-        {
-            '标题': f'{keyword}在教育中的应用',
-            '链接': f'https://example.com/news5?keyword={keyword}',
-            '摘要': f'{keyword}正在改变传统教育模式，为个性化学习提供可能。',
-            '来源': '教育时报',
-            '时间': '2024-01-04',
-            '封面': 'https://picsum.photos/seed/education/300/200'
-        }
-    ]
-    
-    # 根据页码和数量过滤
-    start = (page - 1) * 10
-    end = start + 10 if count is None else start + count
-    results = mock_results[start:end]
-    
-    print(f"使用模拟数据，百度新闻搜索 '{keyword}' 第 {page} 页，返回 {len(results)} 条结果")
-    return results
+        # 失败时返回空列表
+        return []  # 异常时返回空列表
 
 
 def parse_news_result(html):

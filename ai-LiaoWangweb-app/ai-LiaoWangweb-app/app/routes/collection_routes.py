@@ -4,7 +4,7 @@
 """
 
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for, session
-from app.models import CollectionTask, CollectionResult, CrawlerSource
+from app.models import CollectionTask, CollectionResult, CrawlerSource, DeepCollection
 from app import db
 from app.services import crawler_service
 import json
@@ -13,7 +13,7 @@ from datetime import datetime
 # 创建蓝图
 collection_bp = Blueprint('collection', __name__)
 
-@collection_bp.route('/collection')
+@collection_bp.route('/')
 def collection_management():
     """
     采集管理页面
@@ -31,7 +31,7 @@ def collection_management():
                            crawler_sources=crawler_sources,
                            collection_tasks=collection_tasks)
 
-@collection_bp.route('/collection/create', methods=['POST'])
+@collection_bp.route('/create', methods=['POST'])
 def create_collection_task():
     """
     创建采集任务
@@ -81,25 +81,25 @@ def create_collection_task():
                 
                 # 保存采集结果
                 for result in results:
-                    if 'title' in result and 'url' in result:
+                    if '标题' in result and '链接' in result:
                         # 解析发布时间
                         publish_time = datetime.now()
-                        if 'time' in result and result['time']:
+                        if '时间' in result and result['时间']:
                             try:
                                 # 尝试解析时间字符串
-                                publish_time = datetime.strptime(result['time'], '%Y-%m-%d')
+                                publish_time = datetime.strptime(result['时间'], '%Y-%m-%d')
                             except ValueError:
                                 # 如果解析失败，使用当前时间
                                 publish_time = datetime.now()
                         
                         new_result = CollectionResult(
                             task_id=new_task.id,
-                            title=result['title'],
-                            url=result['url'],
-                            content=result.get('content', ''),
+                            title=result['标题'],
+                            url=result['链接'],
+                            content=result.get('摘要', ''),
                             publish_time=publish_time,
-                            source=result.get('source', crawler_source.name),  # 使用结果中的来源，否则使用爬虫源名称
-                            image=result.get('image')  # 添加图片URL
+                            source=result.get('来源', crawler_source.name),  # 使用结果中的来源，否则使用爬虫源名称
+                            image=result.get('封面')  # 添加图片URL
                         )
                         db.session.add(new_result)
                         result_count += 1
@@ -127,7 +127,7 @@ def create_collection_task():
         db.session.rollback()
         return jsonify({'error': f'创建任务失败: {str(e)}'}), 500
 
-@collection_bp.route('/collection/result/<int:task_id>')
+@collection_bp.route('/result/<int:task_id>')
 def get_collection_result(task_id):
     """
     获取采集结果
@@ -175,7 +175,7 @@ def get_collection_result(task_id):
     except Exception as e:
         return jsonify({'error': f'获取结果失败: {str(e)}'}), 500
 
-@collection_bp.route('/collection/delete/<int:task_id>', methods=['POST'])
+@collection_bp.route('/delete/<int:task_id>', methods=['POST'])
 def delete_collection_task(task_id):
     """
     删除采集任务
@@ -203,7 +203,7 @@ def delete_collection_task(task_id):
         return jsonify({'error': f'删除任务失败: {str(e)}'}), 500
 
 
-@collection_bp.route('/collection/save-selected', methods=['POST'])
+@collection_bp.route('/save-selected', methods=['POST'])
 def save_selected_results():
     """
     保存选中的采集结果
@@ -304,6 +304,12 @@ def get_saved_results():
         # 格式化结果
         results = []
         for result in pagination.items:
+            # 检查是否有深度采集记录
+            deep_collection = DeepCollection.query.filter_by(source_id=result.id).first()
+            has_deep_collection = deep_collection is not None
+            deep_collection_success = deep_collection.is_success if deep_collection else False
+            deep_collection_id = deep_collection.id if deep_collection else None
+            
             results.append({
                 'id': result.id,
                 'title': result.title,
@@ -312,7 +318,10 @@ def get_saved_results():
                 'publish_time': result.publish_time.isoformat() if result.publish_time else None,
                 'collected_at': result.collected_at.isoformat(),
                 'source': result.source,
-                'image': result.image
+                'image': result.image,
+                'has_deep_collection': has_deep_collection,
+                'deep_collection_success': deep_collection_success,
+                'deep_collection_id': deep_collection_id
             })
         
         return jsonify({
@@ -400,9 +409,45 @@ def ai_deep_collect(result_id):
         if not result:
             return jsonify({'error': '结果不存在或未保存'}), 404
         
-        # 这里可以添加AI深度采集的逻辑
-        # 暂时返回成功消息
-        return jsonify({'success': True, 'message': 'AI深度采集功能开发中'}), 200
+        # 检查是否已存在深度采集记录
+        existing_collection = DeepCollection.query.filter_by(source_id=result_id).first()
+        
+        # 初始化采集记录
+        if existing_collection:
+            # 更新现有记录
+            collection = existing_collection
+            collection.status = 'running'
+            collection.is_success = False
+            collection.error_message = None
+            collection.updated_at = datetime.now()
+        else:
+            # 创建新记录
+            collection = DeepCollection(
+                source_id=result_id,
+                url=result.url,
+                title=result.title,
+                status='running',
+                is_success=False
+            )
+            db.session.add(collection)
+        
+        db.session.commit()
+        
+        # 执行深度采集
+        try:
+            # 导入深度采集执行函数
+            from app.routes.deep_collection_routes import execute_deep_collection
+            execute_deep_collection(collection.id)
+        except Exception as exec_error:
+            print(f"执行深度采集失败: {str(exec_error)}")
+            import traceback
+            traceback.print_exc()
+        
+        return jsonify({
+            'success': True,
+            'message': '深度采集任务已启动',
+            'collection_id': collection.id
+        }), 200
         
     except Exception as e:
         return jsonify({'error': f'AI深度采集失败: {str(e)}'}), 500
@@ -423,11 +468,58 @@ def batch_ai_deep_collect():
         if not selected_ids:
             return jsonify({'error': '请选择要深度采集的结果'}), 400
         
-        # 这里可以添加批量AI深度采集的逻辑
-        # 暂时返回成功消息
+        # 启动批量采集
+        collection_ids = []
+        for result_id in selected_ids:
+            # 获取结果
+            result = CollectionResult.query.filter_by(id=result_id, is_saved=True).first()
+            if not result:
+                continue
+            
+            # 检查是否已存在深度采集记录
+            existing_collection = DeepCollection.query.filter_by(source_id=result_id).first()
+            
+            # 初始化采集记录
+            if existing_collection:
+                # 更新现有记录
+                collection = existing_collection
+                collection.status = 'running'
+                collection.is_success = False
+                collection.error_message = None
+                collection.updated_at = datetime.now()
+            else:
+                # 创建新记录
+                collection = DeepCollection(
+                    source_id=result_id,
+                    url=result.url,
+                    title=result.title,
+                    status='running',
+                    is_success=False
+                )
+                db.session.add(collection)
+            
+            db.session.commit()
+            collection_ids.append(collection.id)
+            
+            # 异步执行深度采集
+            def run_deep_collection(collect_id):
+                try:
+                    from app.routes.deep_collection_routes import execute_deep_collection
+                    execute_deep_collection(collect_id)
+                except Exception as thread_error:
+                    print(f"线程执行深度采集失败: {str(thread_error)}")
+                    import traceback
+                    traceback.print_exc()
+            
+            import threading
+            thread = threading.Thread(target=run_deep_collection, args=(collection.id,))
+            thread.daemon = True  # 设置为守护线程
+            thread.start()
+        
         return jsonify({
             'success': True,
-            'message': f'批量AI深度采集功能开发中，共 {len(selected_ids)} 条结果',
+            'message': f'成功启动 {len(collection_ids)} 个深度采集任务',
+            'collection_ids': collection_ids,
             'selected_count': len(selected_ids)
         }), 200
         

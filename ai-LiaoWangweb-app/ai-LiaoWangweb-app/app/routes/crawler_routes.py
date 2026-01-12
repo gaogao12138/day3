@@ -11,7 +11,7 @@ from app.services import crawler_service
 # 创建蓝图
 crawler_bp = Blueprint('crawler', __name__)
 
-@crawler_bp.route('/crawler')
+@crawler_bp.route('/')
 def crawler_management():
     """
     爬虫管理页面
@@ -29,7 +29,7 @@ def crawler_management():
                            crawler_sources=crawler_sources, 
                            available_crawlers=available_crawlers)
 
-@crawler_bp.route('/crawler/add', methods=['POST'])
+@crawler_bp.route('/add', methods=['POST'])
 def add_crawler_source():
     """
     添加爬虫源
@@ -71,7 +71,7 @@ def add_crawler_source():
         db.session.rollback()
         return jsonify({'error': f'添加失败: {str(e)}'}), 500
 
-@crawler_bp.route('/crawler/edit/<int:id>', methods=['POST'])
+@crawler_bp.route('/edit/<int:id>', methods=['POST'])
 def edit_crawler_source(id):
     """
     编辑爬虫源
@@ -99,7 +99,7 @@ def edit_crawler_source(id):
         db.session.rollback()
         return jsonify({'error': f'更新失败: {str(e)}'}), 500
 
-@crawler_bp.route('/crawler/delete/<int:id>', methods=['POST'])
+@crawler_bp.route('/delete/<int:id>', methods=['POST'])
 def delete_crawler_source(id):
     """
     删除爬虫源
@@ -122,7 +122,7 @@ def delete_crawler_source(id):
         db.session.rollback()
         return jsonify({'error': f'删除失败: {str(e)}'}), 500
 
-@crawler_bp.route('/crawler/test', methods=['POST'])
+@crawler_bp.route('/test', methods=['POST'])
 def test_crawler():
     """
     测试爬虫
@@ -144,6 +144,10 @@ def test_crawler():
             page=page,
             count=count
         )
+        
+        # 检查是否采集失败
+        if not results:
+            return jsonify({'success': False, 'error': '采集失败，请稍后重试', 'results': []}), 200
         
         return jsonify({'success': True, 'results': results}), 200
     except Exception as e:

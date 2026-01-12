@@ -7,6 +7,7 @@ import os
 import sys
 import json
 import importlib.util
+from datetime import datetime
 
 
 # 添加baidusearch模块路径 - 修正路径指向正确的dist目录
@@ -48,6 +49,26 @@ class CrawlerService:
             self.crawlers["baidunews"] = baidunews
         except Exception as e:
             print(f"加载百度新闻爬虫失败: {e}")
+        
+        # 加载Bing搜索爬虫
+        try:
+            BINGSEARCH_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'dist', 'bingsearch'))
+            spec = importlib.util.spec_from_file_location("bingsearch", os.path.join(BINGSEARCH_PATH, "search_cli.py"))
+            bingsearch = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(bingsearch)
+            self.crawlers["bingsearch"] = bingsearch
+        except Exception as e:
+            print(f"加载Bing搜索爬虫失败: {e}")
+        
+        # 加载GitHub趋势爬虫
+        try:
+            GITHUBTRENDING_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'dist', 'githubtrending'))
+            spec = importlib.util.spec_from_file_location("githubtrending", os.path.join(GITHUBTRENDING_PATH, "trending_cli.py"))
+            githubtrending = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(githubtrending)
+            self.crawlers["githubtrending"] = githubtrending
+        except Exception as e:
+            print(f"加载GitHub趋势爬虫失败: {e}")
     
     def get_available_crawlers(self):
         """
@@ -85,18 +106,23 @@ class CrawlerService:
             # 解析结果
             results = baidusearch.parse_result(html)
             
-            # 转换结果格式以匹配后端期望
+            # 转换结果格式以匹配前端期望（使用中文字段名）
             formatted_results = []
             for result in results:
                 formatted_result = {
-                    'title': result.get('标题', '无标题'),
-                    'url': result.get('链接', ''),
-                    'content': result.get('摘要', ''),
-                    'source': result.get('来源', '百度搜索'),
-                    'image': result.get('封面', None)
+                    '标题': result.get('标题', '无标题'),
+                    '链接': result.get('链接', ''),
+                    '摘要': result.get('摘要', ''),
+                    '来源': result.get('来源', '百度搜索'),
+                    '封面': result.get('封面', None)
                 }
                 formatted_results.append(formatted_result)
             results = formatted_results
+            
+            # 如果没有找到结果，返回空列表
+            if not results:
+                print("未找到搜索结果，返回空列表")
+                return []
             
             # 限制结果数量
             if count and count > 0:
@@ -107,6 +133,7 @@ class CrawlerService:
             print(f"百度搜索失败: {e}")
             import traceback
             traceback.print_exc()
+            # 失败时返回空列表
             return []
     
     def search_baidu_news(self, keyword, page=1, count=None):
@@ -128,24 +155,11 @@ class CrawlerService:
             # 使用已加载的模块
             baidunews = self.crawlers["baidunews"]
             
-            # 执行搜索 - 注意：现在返回的是模拟数据列表，不是HTML
+            # 执行搜索 - 现在返回真实数据或空列表
             results = baidunews.search_baidu_news(keyword, page)
             if not results:
+                print("未找到新闻结果或采集失败")
                 return []
-            
-            # 转换结果格式以匹配后端期望
-            formatted_results = []
-            for result in results:
-                formatted_result = {
-                    'title': result.get('标题', '无标题'),
-                    'url': result.get('链接', ''),
-                    'content': result.get('摘要', ''),
-                    'image': result.get('封面', None),
-                    'source': result.get('来源', ''),
-                    'time': result.get('时间', '')
-                }
-                formatted_results.append(formatted_result)
-            results = formatted_results
             
             # 限制结果数量
             if count and count > 0:
@@ -156,6 +170,79 @@ class CrawlerService:
             print(f"百度新闻搜索失败: {e}")
             import traceback
             traceback.print_exc()
+            # 失败时返回空列表
+            return []
+    
+
+    
+    def search_bing(self, keyword, page=1, count=None):
+        """
+        使用Bing搜索爬虫
+        
+        Args:
+            keyword: 搜索关键字
+            page: 页码，默认为1
+            count: 结果数量，默认为None（全部）
+            
+        Returns:
+            搜索结果列表
+        """
+        if "bingsearch" not in self.crawlers:
+            return []
+        
+        try:
+            # 使用已加载的模块
+            bingsearch = self.crawlers["bingsearch"]
+            
+            # 执行搜索
+            results = bingsearch.search_bing(keyword, page, count)
+            
+            # 如果没有找到结果，返回空列表
+            if not results:
+                print("未找到Bing搜索结果，返回空列表")
+                return []
+            
+            return results
+        except Exception as e:
+            print(f"Bing搜索失败: {e}")
+            import traceback
+            traceback.print_exc()
+            # 失败时返回空列表
+            return []
+    
+    def get_github_trending(self, language=None, page=1, count=None):
+        """
+        获取GitHub趋势项目
+        
+        Args:
+            language: 编程语言，默认为None（所有语言）
+            page: 页码，默认为1
+            count: 结果数量，默认为None（全部）
+            
+        Returns:
+            趋势项目列表
+        """
+        if "githubtrending" not in self.crawlers:
+            return []
+        
+        try:
+            # 使用已加载的模块
+            githubtrending = self.crawlers["githubtrending"]
+            
+            # 执行搜索
+            results = githubtrending.get_github_trending(language, page, count)
+            
+            # 如果没有找到结果，返回空列表
+            if not results:
+                print("未找到GitHub趋势项目，返回空列表")
+                return []
+            
+            return results
+        except Exception as e:
+            print(f"获取GitHub趋势失败: {e}")
+            import traceback
+            traceback.print_exc()
+            # 失败时返回空列表
             return []
     
     def run_crawler(self, crawler_name, **kwargs):
@@ -178,6 +265,16 @@ class CrawlerService:
             page = kwargs.get("page", 1)
             count = kwargs.get("count", None)
             return self.search_baidu(keyword, page, count)
+        elif "bingsearch" in crawler_name or crawler_name == "bingsearch":
+            keyword = kwargs.get("keyword", "")
+            page = kwargs.get("page", 1)
+            count = kwargs.get("count", None)
+            return self.search_bing(keyword, page, count)
+        elif "githubtrending" in crawler_name or crawler_name == "githubtrending":
+            language = kwargs.get("language", None)
+            page = kwargs.get("page", 1)
+            count = kwargs.get("count", None)
+            return self.get_github_trending(language, page, count)
         return []
 
 # 全局爬虫服务实例

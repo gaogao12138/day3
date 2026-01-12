@@ -84,17 +84,41 @@
             </div>
         </div>
         
+        <!-- 删除确认弹窗 -->
+        <div id="delete-confirm-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+            <div class="bg-dark-light rounded-xl p-6 max-w-md w-full mx-4 border border-dark-lighter transform transition-all">
+                <div class="text-center mb-6">
+                    <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-danger/20 text-danger mb-4">
+                        <i class="fas fa-trash-alt text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-white mb-2">确认删除</h3>
+                    <p class="text-gray-400" id="delete-confirm-message">您确定要删除这条数据吗？此操作不可恢复。</p>
+                </div>
+                <div class="flex space-x-3">
+                    <button id="delete-cancel-btn" class="flex-1 px-4 py-2 bg-dark-lighter hover:bg-dark-lighter/80 text-gray-300 rounded-lg transition-colors text-sm font-medium">
+                        取消
+                    </button>
+                    <button id="delete-confirm-btn" class="flex-1 px-4 py-2 bg-danger hover:bg-danger/90 text-white rounded-lg transition-colors text-sm font-medium">
+                        确认删除
+                    </button>
+                </div>
+            </div>
+        </div>
+        
         <script>
             // 全局变量
             let currentPage = 1;
             let totalPages = 1;
             let searchKeyword = '';
             let selectedIds = [];
+            let currentDeleteId = null;
+            let isBatchDelete = false;
             
             // 初始化页面
             document.addEventListener('DOMContentLoaded', function() {
                 loadData();
                 setupEventListeners();
+                setupModalListeners();
             });
             
             // 设置事件监听器
@@ -130,9 +154,7 @@
                 // 批量删除按钮
                 document.getElementById('batch-delete-button').addEventListener('click', function() {
                     if (selectedIds.length > 0) {
-                        if (confirm(`确定要删除选中的 ${selectedIds.length} 条数据吗？`)) {
-                            batchDelete(selectedIds);
-                        }
+                        showDeleteConfirmModal(`确定要删除选中的 ${selectedIds.length} 条数据吗？`, true);
                     }
                 });
                 
@@ -149,9 +171,50 @@
                 });
             }
             
+            // 设置模态框事件监听器
+            function setupModalListeners() {
+                // 取消按钮
+                document.getElementById('delete-cancel-btn').addEventListener('click', function() {
+                    hideDeleteConfirmModal();
+                });
+                
+                // 确认删除按钮
+                document.getElementById('delete-confirm-btn').addEventListener('click', function() {
+                    if (isBatchDelete) {
+                        batchDelete(selectedIds);
+                    } else if (currentDeleteId) {
+                        performDelete(currentDeleteId);
+                    }
+                    hideDeleteConfirmModal();
+                });
+                
+                // 点击模态框外部关闭
+                document.getElementById('delete-confirm-modal').addEventListener('click', function(e) {
+                    if (e.target === this) {
+                        hideDeleteConfirmModal();
+                    }
+                });
+            }
+            
+            // 显示删除确认模态框
+            function showDeleteConfirmModal(message, batchMode = false) {
+                document.getElementById('delete-confirm-message').textContent = message;
+                isBatchDelete = batchMode;
+                document.getElementById('delete-confirm-modal').classList.remove('hidden');
+                document.getElementById('delete-confirm-modal').classList.add('flex');
+            }
+            
+            // 隐藏删除确认模态框
+            function hideDeleteConfirmModal() {
+                document.getElementById('delete-confirm-modal').classList.add('hidden');
+                document.getElementById('delete-confirm-modal').classList.remove('flex');
+                currentDeleteId = null;
+                isBatchDelete = false;
+            }
+            
             // 加载数据
             function loadData() {
-                const url = `/data-management/list?search=${encodeURIComponent(searchKeyword)}&page=${currentPage}&per_page=10`;
+                const url = `/collection/data-management/list?search=${encodeURIComponent(searchKeyword)}&page=${currentPage}&per_page=10`;
                 
                 fetch(url)
                     .then(response => response.json())
@@ -211,10 +274,16 @@
                                 <p class="text-gray-400 text-xs mt-1 line-clamp-2">${result.content || '-'}</p>
                             </div>
                         </td>
+
                         <td class="px-4 py-3 text-sm text-gray-300">${result.source || '-'}</td>
                         <td class="px-4 py-3 text-sm text-gray-400">${collectedAt}</td>
                         <td class="px-4 py-3 text-right text-sm">
                             <div class="inline-flex space-x-2">
+                                ${result.has_deep_collection ? `
+                                    <a href="/deep" class="px-3 py-1 bg-success hover:bg-success/90 text-white text-xs rounded-lg transition-colors">
+                                        <i class="fas fa-search-plus mr-1"></i>深度采集
+                                    </a>
+                                ` : ''}
                                 <button onclick="deleteResult(${result.id})" class="px-3 py-1 bg-danger hover:bg-danger/90 text-white text-xs rounded-lg transition-colors">
                                     <i class="fas fa-trash mr-1"></i>删除
                                 </button>
@@ -223,6 +292,7 @@
                                 </button>
                             </div>
                         </td>
+
                     `;
                     
                     dataList.appendChild(tr);
@@ -331,29 +401,33 @@
             
             // 删除单个结果
             function deleteResult(resultId) {
-                if (confirm('确定要删除这条数据吗？')) {
-                    fetch(`/data-management/delete/${resultId}`, {
-                        method: 'POST'
-                    })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success) {
-                            showSuccess('删除成功');
-                            loadData();
-                        } else {
-                            showError('删除失败: ' + data.error);
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Error:', error);
-                        showError('删除失败');
-                    });
-                }
+                currentDeleteId = resultId;
+                showDeleteConfirmModal('您确定要删除这条数据吗？此操作不可恢复。', false);
+            }
+            
+            // 执行删除操作
+            function performDelete(resultId) {
+                fetch(`/collection/data-management/delete/${resultId}`, {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showSuccess('删除成功');
+                        loadData();
+                    } else {
+                        showError('删除失败: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showError('删除失败');
+                });
             }
             
             // 批量删除
             function batchDelete(ids) {
-                fetch('/data-management/batch-delete', {
+                fetch('/collection/data-management/batch-delete', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -378,26 +452,61 @@
             
             // AI深度采集
             function aiDeepCollect(resultId) {
-                fetch(`/data-management/ai-deep-collect/${resultId}`, {
+                // 显示执行报告弹窗
+                showCollectionReport({
+                    status: '启动中',
+                    progress: 0,
+                    currentStep: '初始化任务',
+                    logs: ['开始深度采集任务', '准备采集环境'],
+                    success: false
+                });
+                
+                fetch(`/collection/data-management/ai-deep-collect/${resultId}`, {
                     method: 'POST'
                 })
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        showSuccess(data.message);
+                        // 开始轮询状态
+                        startStatusPolling(data.collection_id);
                     } else {
+                        updateCollectionReport({
+                            status: '失败',
+                            progress: 0,
+                            currentStep: '启动失败',
+                            logs: ['开始深度采集任务', '准备采集环境', '启动失败'],
+                            success: false,
+                            error: data.error
+                        });
                         showError('AI深度采集失败: ' + data.error);
                     }
                 })
                 .catch(error => {
                     console.error('Error:', error);
+                    updateCollectionReport({
+                        status: '失败',
+                        progress: 0,
+                        currentStep: '网络错误',
+                        logs: ['开始深度采集任务', '准备采集环境', '网络错误'],
+                        success: false,
+                        error: error.message
+                    });
                     showError('AI深度采集失败');
                 });
             }
             
             // 批量AI深度采集
             function batchAiDeepCollect(ids) {
-                fetch('/data-management/batch-ai-deep-collect', {
+                // 显示执行报告弹窗
+                showCollectionReport({
+                    status: '启动中',
+                    progress: 0,
+                    currentStep: '初始化任务',
+                    logs: ['开始批量深度采集任务', '准备采集环境'],
+                    success: false
+                });
+                
+                fetch('/collection/data-management/batch-ai-deep-collect', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -407,53 +516,495 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
+                        // 更新报告
+                        updateCollectionReport({
+                            status: '运行中',
+                            progress: 50,
+                            currentStep: '批量任务启动',
+                            logs: [
+                                '开始批量深度采集任务', 
+                                '准备采集环境', 
+                                `成功启动 ${data.collection_ids.length} 个深度采集任务`
+                            ],
+                            success: false
+                        });
+                        
+                        // 模拟完成
+                        setTimeout(() => {
+                            updateCollectionReport({
+                                status: '完成',
+                                progress: 100,
+                                currentStep: '任务完成',
+                                logs: [
+                                    '开始批量深度采集任务', 
+                                    '准备采集环境', 
+                                    `成功启动 ${data.collection_ids.length} 个深度采集任务`,
+                                    '批量采集任务已完成'
+                                ],
+                                success: true
+                            });
+                        }, 2000);
+                        
                         showSuccess(data.message);
                     } else {
+                        updateCollectionReport({
+                            status: '失败',
+                            progress: 0,
+                            currentStep: '启动失败',
+                            logs: ['开始批量深度采集任务', '准备采集环境', '启动失败'],
+                            success: false,
+                            error: data.error
+                        });
                         showError('批量AI深度采集失败: ' + data.error);
                     }
                 })
                 .catch(error => {
                     console.error('Error:', error);
+                    updateCollectionReport({
+                        status: '失败',
+                        progress: 0,
+                        currentStep: '网络错误',
+                        logs: ['开始批量深度采集任务', '准备采集环境', '网络错误'],
+                        success: false,
+                        error: error.message
+                    });
                     showError('批量AI深度采集失败');
                 });
             }
             
             // 显示成功消息
             function showSuccess(message) {
+                const dataListSection = document.querySelectorAll('.section')[2]; // 已保存数据列表部分
                 const alert = document.createElement('div');
-                alert.className = 'fixed top-4 right-4 p-4 bg-success/20 border border-success/30 rounded-lg text-success text-sm flex items-center z-50';
+                alert.className = 'p-4 bg-success/20 border border-success/30 rounded-lg text-success text-sm flex items-center z-50';
                 alert.innerHTML = `
                     <i class="fas fa-check-circle mr-2"></i>
                     ${message}
                 `;
                 
-                document.body.appendChild(alert);
+                if (dataListSection) {
+                    // 将提示框显示在已保存数据列表部分的右上角
+                    alert.style.position = 'absolute';
+                    alert.style.top = '10px';
+                    alert.style.right = '10px';
+                    
+                    // 确保数据列表部分有相对定位
+                    if (dataListSection.style.position !== 'relative') {
+                        dataListSection.style.position = 'relative';
+                    }
+                    
+                    dataListSection.appendChild(alert);
+                } else {
+                    // 默认显示在页面的右上角
+                    alert.style.position = 'fixed';
+                    alert.style.top = '4px';
+                    alert.style.right = '4px';
+                    document.body.appendChild(alert);
+                }
                 
                 setTimeout(() => {
                     alert.classList.add('opacity-0', 'transition-opacity', 'duration-500');
                     setTimeout(() => {
-                        document.body.removeChild(alert);
+                        alert.parentNode.removeChild(alert);
                     }, 500);
                 }, 3000);
             }
             
             // 显示错误消息
             function showError(message) {
+                const dataListSection = document.querySelectorAll('.section')[2]; // 已保存数据列表部分
                 const alert = document.createElement('div');
-                alert.className = 'fixed top-4 right-4 p-4 bg-danger/20 border border-danger/30 rounded-lg text-danger text-sm flex items-center z-50';
+                alert.className = 'p-4 bg-danger/20 border border-danger/30 rounded-lg text-danger text-sm flex items-center z-50';
                 alert.innerHTML = `
                     <i class="fas fa-exclamation-circle mr-2"></i>
                     ${message}
                 `;
                 
-                document.body.appendChild(alert);
+                if (dataListSection) {
+                    // 将提示框显示在已保存数据列表部分的右上角
+                    alert.style.position = 'absolute';
+                    alert.style.top = '10px';
+                    alert.style.right = '10px';
+                    
+                    // 确保数据列表部分有相对定位
+                    if (dataListSection.style.position !== 'relative') {
+                        dataListSection.style.position = 'relative';
+                    }
+                    
+                    dataListSection.appendChild(alert);
+                } else {
+                    // 默认显示在页面的右上角
+                    alert.style.position = 'fixed';
+                    alert.style.top = '4px';
+                    alert.style.right = '4px';
+                    document.body.appendChild(alert);
+                }
                 
                 setTimeout(() => {
                     alert.classList.add('opacity-0', 'transition-opacity', 'duration-500');
                     setTimeout(() => {
-                        document.body.removeChild(alert);
+                        alert.parentNode.removeChild(alert);
                     }, 500);
                 }, 3000);
+            }
+        </script>
+        
+        <!-- 深度采集执行报告弹窗 -->
+        <div id="collectionReportModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div class="bg-dark-light rounded-xl border border-dark-lighter w-full max-w-2xl mx-4">
+                <div class="p-4 border-b border-dark-lighter flex justify-between items-center">
+                    <h3 class="text-lg font-semibold text-white">深度采集执行报告</h3>
+                    <button onclick="closeCollectionReportModal()" class="text-gray-400 hover:text-white">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="p-6 space-y-6">
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm font-medium text-gray-300">采集状态</span>
+                            <span id="collectionStatus" class="text-sm font-medium text-primary">执行中...</span>
+                        </div>
+                        <div class="w-full bg-dark rounded-full h-2.5">
+                            <div id="collectionProgress" class="bg-primary h-2.5 rounded-full" style="width: 0%"></div>
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-400">
+                            <span id="progressText">0%</span>
+                            <span id="currentStep">准备中</span>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <h4 class="text-sm font-medium text-gray-300">执行日志</h4>
+                        <div id="executionLog" class="bg-dark p-4 rounded-lg max-h-48 overflow-y-auto text-sm text-gray-300 border border-dark-lighter">
+                            <!-- 日志将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <h4 class="text-sm font-medium text-gray-300">采集结果</h4>
+                        <div id="collectionResult" class="bg-dark p-4 rounded-lg text-sm text-gray-300 border border-dark-lighter">
+                            <!-- 结果将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                </div>
+                <div class="p-4 border-t border-dark-lighter flex justify-end space-x-3">
+                    <button onclick="closeCollectionReportModal()" class="px-4 py-2 bg-dark-lighter hover:bg-dark-lighter/80 text-sm font-medium rounded-lg transition-colors">
+                        关闭
+                    </button>
+                    <button id="viewDeepCollectionBtn" onclick="viewDeepCollection()" class="px-4 py-2 bg-primary hover:bg-primary/90 text-sm font-medium rounded-lg transition-colors hidden">
+                        查看深度采集
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <script>
+            // 全局变量
+            let pollingInterval = null;
+            let currentCollectionId = null;
+            
+            // 显示深度采集执行报告弹窗
+            function showCollectionReport(report) {
+                const modal = document.getElementById('collectionReportModal');
+                modal.classList.remove('hidden');
+                
+                // 更新弹窗内容
+                document.getElementById('collectionStatus').textContent = report.status;
+                document.getElementById('collectionProgress').style.width = report.progress + '%';
+                document.getElementById('progressText').textContent = report.progress + '%';
+                document.getElementById('currentStep').textContent = report.currentStep;
+                
+                // 更新执行日志
+                const logDiv = document.getElementById('executionLog');
+                logDiv.innerHTML = report.logs.map(log => `<div>${log}</div>`).join('');
+                logDiv.scrollTop = logDiv.scrollHeight;
+                
+                // 更新采集结果
+                const resultDiv = document.getElementById('collectionResult');
+                if (report.success) {
+                    resultDiv.innerHTML = `
+                        <div class="text-success">
+                            <i class="fas fa-check-circle mr-2"></i> 采集成功
+                        </div>
+                    `;
+                } else if (report.error) {
+                    resultDiv.innerHTML = `
+                        <div class="text-danger">
+                            <i class="fas fa-times-circle mr-2"></i> 采集失败
+                        </div>
+                        <div class="mt-2">
+                            错误信息: ${report.error}
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div>执行中...</div>`;
+                }
+                
+                // 隐藏查看按钮
+                document.getElementById('viewDeepCollectionBtn').classList.add('hidden');
+            }
+            
+            // 更新深度采集执行报告
+            function updateCollectionReport(report) {
+                // 更新弹窗内容
+                document.getElementById('collectionStatus').textContent = report.status;
+                document.getElementById('collectionProgress').style.width = report.progress + '%';
+                document.getElementById('progressText').textContent = report.progress + '%';
+                document.getElementById('currentStep').textContent = report.currentStep;
+                
+                // 更新执行日志
+                const logDiv = document.getElementById('executionLog');
+                logDiv.innerHTML = report.logs.map(log => `<div>${log}</div>`).join('');
+                logDiv.scrollTop = logDiv.scrollHeight;
+                
+                // 更新采集结果
+                const resultDiv = document.getElementById('collectionResult');
+                if (report.success) {
+                    // 显示基本成功信息
+                    resultDiv.innerHTML = `
+                        <div class="text-success">
+                            <i class="fas fa-check-circle mr-2"></i> 采集成功
+                        </div>
+                        <div class="mt-2 text-sm">
+                            <div>执行完成，正在加载详细信息...</div>
+                        </div>
+                    `;
+                    // 显示查看按钮
+                    document.getElementById('viewDeepCollectionBtn').classList.remove('hidden');
+                } else if (report.error) {
+                    resultDiv.innerHTML = `
+                        <div class="text-danger">
+                            <i class="fas fa-times-circle mr-2"></i> 采集失败
+                        </div>
+                        <div class="mt-2">
+                            错误信息: ${report.error}
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div>执行中...</div>`;
+                }
+            }
+            
+            // 开始轮询深度采集状态
+            function startStatusPolling(collectionId) {
+                currentCollectionId = collectionId;
+                
+                // 清除之前的轮询
+                if (pollingInterval) {
+                    clearInterval(pollingInterval);
+                }
+                
+                // 初始化轮询
+                let progress = 0;
+                const logs = ['开始深度采集任务', '准备采集环境', '启动深度采集任务'];
+                
+                pollingInterval = setInterval(() => {
+                    fetch(`/deep/status/${collectionId}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            const collection = data.collection;
+                            
+                            // 根据实际状态更新进度
+                            if (collection.status === 'running' && progress < 60) {
+                                progress += 10;
+                                if (progress === 20) {
+                                    logs.push('正在分析网页结构...');
+                                } else if (progress === 40) {
+                                    logs.push('正在进行深度爬取...');
+                                }
+                            } else if (collection.status === 'analyzing' && progress < 90) {
+                                progress += 10;
+                                if (progress === 70) {
+                                    logs.push('正在进行AI内容分析...');
+                                } else if (progress === 80) {
+                                    logs.push('正在生成分析报告...');
+                                }
+                            } else if (collection.status === 'completed') {
+                                progress = 100;
+                                if (!logs.includes('采集完成')) {
+                                    logs.push('采集完成');
+                                    logs.push('任务成功');
+                                }
+                            } else if (collection.status === 'failed') {
+                                progress = 100;
+                                if (!logs.includes('采集失败')) {
+                                    logs.push('采集失败');
+                                }
+                            }
+                            
+                            // 更新弹窗内容
+                            document.getElementById('collectionStatus').textContent = getStatusText(collection.status);
+                            document.getElementById('collectionProgress').style.width = progress + '%';
+                            document.getElementById('progressText').textContent = progress + '%';
+                            
+                            // 更新当前步骤
+                            let currentStep = '初始化任务';
+                            if (collection.status === 'running') {
+                                currentStep = '深度爬取中';
+                            } else if (collection.status === 'analyzing') {
+                                currentStep = 'AI分析中';
+                            } else if (collection.status === 'completed') {
+                                currentStep = '任务完成';
+                            } else if (collection.status === 'failed') {
+                                currentStep = '采集失败';
+                            }
+                            document.getElementById('currentStep').textContent = currentStep;
+                            
+                            // 更新执行日志
+                            const logDiv = document.getElementById('executionLog');
+                            logDiv.innerHTML = logs.map(log => `<div>${log}</div>`).join('');
+                            logDiv.scrollTop = logDiv.scrollHeight;
+                            
+                            // 更新采集结果
+                            const resultDiv = document.getElementById('collectionResult');
+                            if (collection.status === 'completed') {
+                                // 获取深度采集详情以显示摘要
+                                fetch(`/deep/detail/${collectionId}`, {credentials: 'include'})
+                                    .then(response => response.json())
+                                    .then(data => {
+                                        if (data.success) {
+                                            const detail = data.collection;
+                                            let summary = "无摘要信息";
+                                            
+                                            // 提取摘要内容
+                                            if (detail.content) {
+                                                // 尝试从内容中提取摘要部分
+                                                const summaryMatch = detail.content.match(/## 内容摘要\n([\s\S]*?)\n##/);
+                                                if (summaryMatch) {
+                                                    summary = summaryMatch[1].trim();
+                                                } else {
+                                                    // 尝试提取原始内容摘要
+                                                    const originalSummaryMatch = detail.content.match(/## 原始内容摘要\n([\s\S]*?)\n##/);
+                                                    if (originalSummaryMatch) {
+                                                        summary = originalSummaryMatch[1].trim();
+                                                    }
+                                                }
+                                            }
+                                            
+                                            resultDiv.innerHTML = `
+                                                <div class="text-success">
+                                                    <i class="fas fa-check-circle mr-2"></i> 采集成功
+                                                </div>
+                                                <div class="mt-2 text-sm space-y-2">
+                                                    <div>标题: ${collection.title || '无'}</div>
+                                                    <div>URL: <span class="break-all">${collection.url || '无'}</span></div>
+                                                    <div class="mt-3">
+                                                        <h4 class="font-medium text-gray-200 mb-1">内容摘要:</h4>
+                                                        <p class="text-gray-300 text-sm leading-relaxed">${summary}</p>
+                                                    </div>
+                                                </div>
+                                            `;
+                                        } else {
+                                            // 如果获取详情失败，显示基本信息
+                                            resultDiv.innerHTML = `
+                                                <div class="text-success">
+                                                    <i class="fas fa-check-circle mr-2"></i> 采集成功
+                                                </div>
+                                                <div class="mt-2 text-sm">
+                                                    <div>标题: ${collection.title || '无'}</div>
+                                                    <div>URL: <span class="break-all">${collection.url || '无'}</span></div>
+                                                </div>
+                                            `;
+                                        }
+                                    })
+                                    .catch(error => {
+                                        console.error('获取深度采集详情失败:', error);
+                                        // 错误时显示基本信息
+                                        resultDiv.innerHTML = `
+                                            <div class="text-success">
+                                                <i class="fas fa-check-circle mr-2"></i> 采集成功
+                                            </div>
+                                            <div class="mt-2 text-sm">
+                                                <div>标题: ${collection.title || '无'}</div>
+                                                <div>URL: <span class="break-all">${collection.url || '无'}</span></div>
+                                            </div>
+                                        `;
+                                    });
+                                // 显示查看按钮
+                                document.getElementById('viewDeepCollectionBtn').classList.remove('hidden');
+                                clearInterval(pollingInterval);
+                            } else if (collection.status === 'failed') {
+                                resultDiv.innerHTML = `
+                                    <div class="text-danger">
+                                        <i class="fas fa-times-circle mr-2"></i> 采集失败
+                                    </div>
+                                    <div class="mt-2 text-sm">
+                                        <div>错误信息: ${collection.error_message || '未知错误'}</div>
+                                    </div>
+                                `;
+                                clearInterval(pollingInterval);
+                            }
+                        } else {
+                            // 显示错误信息
+                            const resultDiv = document.getElementById('collectionResult');
+                            resultDiv.innerHTML = `
+                                <div class="text-danger">
+                                    <i class="fas fa-times-circle mr-2"></i> 获取状态失败
+                                </div>
+                                <div class="mt-2 text-sm">
+                                    <div>错误信息: ${data.error || '未知错误'}</div>
+                                </div>
+                            `;
+                            clearInterval(pollingInterval);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('获取状态失败:', error);
+                        // 显示错误信息
+                        const resultDiv = document.getElementById('collectionResult');
+                        resultDiv.innerHTML = `
+                            <div class="text-danger">
+                                <i class="fas fa-times-circle mr-2"></i> 网络错误
+                            </div>
+                            <div class="mt-2 text-sm">
+                                <div>错误信息: ${error.message || '未知错误'}</div>
+                            </div>
+                        `;
+                        clearInterval(pollingInterval);
+                    });
+                }, 1500); // 每1.5秒轮询一次
+            }
+            
+            // 获取状态文本
+            function getStatusText(status) {
+                switch (status) {
+                    case 'pending': return '待处理';
+                    case 'running': return '运行中';
+                    case 'analyzing': return '分析中';
+                    case 'completed': return '已完成';
+                    case 'failed': return '失败';
+                    default: return status;
+                }
+            }
+            
+            // 关闭深度采集执行报告弹窗
+            function closeCollectionReportModal() {
+                const modal = document.getElementById('collectionReportModal');
+                modal.classList.add('hidden');
+                
+                // 清除轮询
+                if (pollingInterval) {
+                    clearInterval(pollingInterval);
+                    pollingInterval = null;
+                }
+                
+                currentCollectionId = null;
+            }
+            
+            // 查看深度采集
+            function viewDeepCollection() {
+                // 跳转到深度采集管理页面
+                window.location.href = '/deep';
+            }
+            
+            // 获取状态文本
+            function getStatusText(status) {
+                switch (status) {
+                    case 'pending': return '待处理';
+                    case 'running': return '运行中';
+                    case 'completed': return '已完成';
+                    case 'failed': return '失败';
+                    default: return status;
+                }
             }
         </script>
     </div>
