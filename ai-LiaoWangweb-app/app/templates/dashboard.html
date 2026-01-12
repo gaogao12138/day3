@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI智能政企瞭望系统 - 后台管理</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <style>
+        :root {
+            --primary: #0ea5e9;
+            --secondary: #14b8a6;
+            --accent: #8b5cf6;
+            --dark: #0f172a;
+            --dark-light: #1e293b;
+            --dark-lighter: #334155;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--dark);
+            color: var(--text-secondary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .flex {
+            display: flex;
+        }
+        
+        .flex-col {
+            flex-direction: column;
+        }
+        
+        .md\:flex-row {
+            flex-direction: row;
+        }
+        
+        .h-screen {
+            height: 100vh;
+        }
+        
+        .overflow-hidden {
+            overflow: hidden;
+        }
+        
+        aside {
+            background: var(--dark-light);
+            width: 100%;
+            max-width: 256px;
+            shrink: 0;
+            transition: all 0.3s ease-in-out;
+            z-index: 30;
+            transform: translateX(0);
+        }
+        
+        @media (max-width: 768px) {
+            aside {
+                position: fixed;
+                left: 0;
+                top: 0;
+                height: 100vh;
+                transform: translateX(-100%);
+            }
+            
+            aside.translate-x-0 {
+                transform: translateX(0);
+            }
+        }
+        
+        .sidebar-header {
+            padding: 1rem;
+            border-bottom: 1px solid var(--dark-lighter);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 0.75rem;
+            background: linear-gradient(to bottom right, var(--primary), var(--accent));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .logo i {
+            font-size: 1.25rem;
+            color: white;
+        }
+        
+        .logo-text {
+            font-size: 1.25rem;
+            font-weight: bold;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        @media (max-width: 768px) {
+            .md\:hidden {
+                display: none;
+            }
+            
+            .md\:block {
+                display: block;
+            }
+        }
+        
+        .close-sidebar {
+            display: none;
+        }
+        
+        @media (max-width: 768px) {
+            .close-sidebar {
+                display: block;
+                color: var(--text-muted);
+                cursor: pointer;
+            }
+            
+            .close-sidebar:hover {
+                color: var(--text-primary);
+            }
+        }
+        
+        nav {
+            padding: 1rem;
+        }
+        
+        .nav-section {
+            margin-bottom: 2rem;
+        }
+        
+        .nav-section-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            padding: 0 0.75rem;
+        }
+        
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+        
+        .nav-item:hover {
+            background: var(--dark-lighter);
+            color: var(--text-secondary);
+        }
+        
+        .nav-item.active {
+            background: rgba(14, 165, 233, 0.2);
+            color: var(--primary);
+            border-left: 4px solid var(--primary);
+        }
+        
+        .nav-item i {
+            width: 20px;
+            height: 20px;
+            margin-right: 0.75rem;
+        }
+        
+        .user-info {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 1rem;
+            border-top: 1px solid var(--dark-lighter);
+        }
+        
+        .user-info-container {
+            display: flex;
+            align-items: center;
+        }
+        
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid rgba(14, 165, 233, 0.3);
+        }
+        
+        .user-details {
+            margin-left: 0.75rem;
+        }
+        
+        .user-name {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+        
+        .user-role {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+        
+        .logout-btn {
+            margin-left: auto;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+        
+        .logout-btn:hover {
+            color: var(--text-primary);
+        }
+        
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .top-nav {
+            background: var(--dark-light);
+            border-bottom: 1px solid var(--dark-lighter);
+            padding: 0.75rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 20;
+        }
+        
+        .toggle-sidebar {
+            margin-right: 1rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: none;
+        }
+        
+        @media (max-width: 768px) {
+            .toggle-sidebar {
+                display: block;
+            }
+        }
+        
+        .toggle-sidebar:hover {
+            color: var(--text-primary);
+        }
+        
+        .search-container {
+            position: relative;
+        }
+        
+        .search-icon {
+            position: absolute;
+            left: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+        
+        .search-input {
+            background: var(--dark);
+            border: 1px solid var(--dark-lighter);
+            border-radius: 0.5rem;
+            padding: 0.5rem 0.75rem 0.5rem 2.5rem;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            width: 16rem;
+            transition: all 0.3s ease;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+        }
+        
+        .top-nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .notification-btn,
+        .message-btn {
+            position: relative;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+        
+        .notification-btn:hover,
+        .message-btn:hover {
+            color: var(--text-primary);
+        }
+        
+        .notification-badge,
+        .message-badge {
+            position: absolute;
+            top: -0.25rem;
+            right: -0.25rem;
+            width: 0.5rem;
+            height: 0.5rem;
+            border-radius: 50%;
+        }
+        
+        .notification-badge {
+            background: var(--primary);
+        }
+        
+        .message-badge {
+            background: var(--secondary);
+        }
+        
+        .divider {
+            width: 1px;
+            height: 1.5rem;
+            background: var(--dark-lighter);
+            margin: 0 0.5rem;
+        }
+        
+        .system-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .version-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 9999px;
+            background: rgba(14, 165, 233, 0.2);
+            color: var(--primary);
+        }
+        
+        .status-indicator {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        
+        .status-indicator i {
+            font-size: 0.625rem;
+        }
+        
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            background: 
+                linear-gradient(
+                    to right, 
+                    rgba(14, 165, 233, 0.1) 1px, 
+                    transparent 1px
+                ),
+                linear-gradient(
+                    to bottom, 
+                    rgba(14, 165, 233, 0.1) 1px, 
+                    transparent 1px
+                );
+            background-size: 20px 20px;
+            padding: 1rem;
+        }
+        
+        @media (min-width: 768px) {
+            .content {
+                padding: 1.5rem;
+            }
+        }
+        
+        .page-header {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        @media (min-width: 768px) {
+            .page-header {
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+            }
+        }
+        
+        .page-title {
+            font-size: clamp(1.5rem, 3vw, 2rem);
+            font-weight: bold;
+            color: var(--text-primary);
+        }
+        
+        .page-description {
+            font-size: 1rem;
+            color: var(--text-muted);
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+        
+        @media (min-width: 768px) {
+            .header-actions {
+                margin-top: 0;
+            }
+        }
+        
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+        }
+        
+        .btn-secondary {
+            background: var(--dark-light);
+            color: var(--text-secondary);
+        }
+        
+        .btn-secondary:hover {
+            background: var(--dark-lighter);
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: rgba(14, 165, 233, 0.9);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        @media (min-width: 768px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (min-width: 1200px) {
+            .stats-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+        
+        .stat-card {
+            background: var(--dark-light);
+            border: 1px solid var(--dark-lighter);
+            border-radius: 1rem;
+            padding: 1.25rem;
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-0.25rem);
+            box-shadow: 0 10px 25px -5px rgba(14, 165, 233, 0.1), 0 10px 10px -5px rgba(14, 165, 233, 0.04);
+        }
+        
+        .stat-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+        }
+        
+        .stat-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+        
+        .stat-value {
+            font-size: clamp(1.5rem, 3vw, 2rem);
+            font-weight: bold;
+            color: var(--text-primary);
+        }
+        
+        .stat-unit {
+            font-size: 1rem;
+            font-weight: normal;
+            color: var(--text-muted);
+        }
+        
+        .stat-change {
+            font-size: 0.75rem;
+            color: var(--success);
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+        
+        .stat-icon.data {
+            background: rgba(14, 165, 233, 0.2);
+            color: var(--primary);
+        }
+        
+        .stat-icon.crawler {
+            background: rgba(20, 184, 166, 0.2);
+            color: var(--secondary);
+        }
+        
+        .stat-icon.ai {
+            background: rgba(139, 92, 246, 0.2);
+            color: var(--accent);
+        }
+        
+        .stat-icon.system {
+            background: rgba(34, 197, 94, 0.2);
+            color: var(--success);
+        }
+        
+        .stat-progress {
+            margin-top: 1rem;
+            height: 4px;
+            width: 100%;
+            background: var(--dark);
+            border-radius: 9999px;
+            overflow: hidden;
+        }
+        
+        .stat-progress-bar {
+            height: 100%;
+            border-radius: 9999px;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+        }
+        
+        .stat-progress-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+        }
+        
+        .crawler-status {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 4px;
+            margin-top: 1rem;
+        }
+        
+        .crawler-indicator {
+            height: 8px;
+            background: rgba(14, 165, 233, 0.3);
+            border-radius: 9999px;
+        }
+        
+        .status-online {
+            position: relative;
+            padding-left: 1.25rem;
+        }
+        
+        .status-online::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+        }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+        
+        @media (min-width: 1200px) {
+            .charts-grid {
+                grid-template-columns: 2fr 1fr;
+            }
+        }
+        
+        .chart-card {
+            background: var(--dark-light);
+            border: 1px solid var(--dark-lighter);
+            border-radius: 1rem;
+            padding: 1.5rem;
+        }
+        
+        .chart-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+        
+        .chart-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .chart-action {
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.875rem;
+        }
+        
+        .chart-action:hover {
+            color: var(--text-primary);
+        }
+        
+        .chart-container {
+            height: 300px;
+        }
+        
+        .network-status {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        .network-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem;
+            background: var(--dark);
+            border: 1px solid var(--dark-lighter);
+            border-radius: 0.75rem;
+            transition: all 0.3s ease;
+        }
+        
+        .network-item:hover {
+            border-color: var(--primary);
+        }
+        
+        .network-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .network-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.875rem;
+        }
+        
+        .network-icon.connected {
+            background: rgba(34, 197, 94, 0.2);
+            color: var(--success);
+        }
+        
+        .network-icon.warning {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+        }
+        
+        .network-details {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        
+        .network-name {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+        
+        .network-status-text {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+        
+        .network-value {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+<body>
+    <div class="flex flex-col md:flex-row h-screen overflow-hidden">
+        <!-- 侧边导航栏 -->
+        <aside id="sidebar" class="bg-dark-light w-full md:w-64 shrink-0 transition-all duration-300 ease-in-out z-30 transform md:translate-x-0">
+            <!-- 侧边导航栏:品牌标识 -->
+            <div class="sidebar-header">
+                <div class="logo-container">
+                    <div class="logo">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <h1 class="logo-text hidden md:block">AI数据管理系统</h1>
+                </div>
+                <button class="close-sidebar md:hidden text-gray-400 hover:text-white" id="close-sidebar">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <!-- 侧边导航栏:导航菜单 -->
+            <nav>
+                <div class="nav-section">
+                    <p class="nav-section-title">主导航</p>
+                    <a class="nav-item active" href="/dashboard">
+                        <i class="fas fa-tachometer-alt w-5 h-5 mr-3"></i>
+                        <span>后台主页</span>
+                    </a>
+                    <a class="nav-item" href="#">
+                        <i class="fas fa-database w-5 h-5 mr-3"></i>
+                        <span>采集管理</span>
+                    </a>
+                    <a class="nav-item" href="#">
+                        <i class="fas fa-spider w-5 h-5 mr-3"></i>
+                        <span>爬虫管理</span>
+                    </a>
+                    <a class="nav-item" href="#">
+                        <i class="fas fa-table w-5 h-5 mr-3"></i>
+                        <span>数据管理</span>
+                    </a>
+                    <a class="nav-item" href="#">
+                        <i class="fas fa-search-plus w-5 h-5 mr-3"></i>
+                        <span>深采管理</span>
+                    </a>
+                </div>
+                
+                <div class="nav-section">
+                    <p class="nav-section-title">AI功能</p>
+                    <a class="nav-item" href="#">
+                        <i class="fas fa-cubes w-5 h-5 mr-3"></i>
+                        <span>AI模型管理</span>
+                    </a>
+                    <a class="nav-item" href="#">
+                        <i class="fas fa-file-alt w-5 h-5 mr-3"></i>
+                        <span>AI分析与报告</span>
+                    </a>
+                    <a class="nav-item" href="#">
+                        <i class="fas fa-chart-line w-5 h-5 mr-3"></i>
+                        <span>AI数智大屏</span>
+                    </a>
+                </div>
+            </nav>
+            
+            <!-- 侧边导航栏:用户信息 -->
+            <div class="user-info">
+                <div class="user-info-container">
+                    <img alt="用户头像" class="user-avatar" src="https://design.gemcoder.com/api/searchImage?query=user avatar with tech style, blue tone, digital art, cyberpunk aesthetic&width=40&height=40">
+                    <div class="user-details">
+                        <p class="user-name">管理员</p>
+                        <p class="user-role">系统管理员</p>
+                    </div>
+                    <a href="/logout" class="logout-btn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </a>
+                </div>
+            </div>
+        </aside>
+        
+        <!-- 主内容区域 -->
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <!-- 顶部导航栏 -->
+            <header class="top-nav">
+                <div class="flex items-center">
+                    <button class="toggle-sidebar md:hidden text-gray-400 hover:text-white" id="toggle-sidebar">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="search-container">
+                        <span class="search-icon">
+                            <i class="fas fa-search text-gray-400"></i>
+                        </span>
+                        <input class="search-input" placeholder="搜索..." type="text">
+                    </div>
+                </div>
+                <div class="top-nav-actions">
+                    <button class="notification-btn relative text-gray-400 hover:text-white">
+                        <i class="fas fa-bell"></i>
+                        <span class="notification-badge"></span>
+                    </button>
+                    <button class="message-btn relative text-gray-400 hover:text-white">
+                        <i class="fas fa-envelope"></i>
+                        <span class="message-badge"></span>
+                    </button>
+                    <div class="divider"></div>
+                    <div class="system-info">
+                        <span class="version-badge">v2.3.1</span>
+                        <span class="status-indicator">
+                            <i class="fas fa-server mr-1"></i>
+                            在线
+                        </span>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- 内容滚动区域 -->
+            <div class="content">
+                <!-- 后台主页 -->
+                <div id="dashboard-page">
+                    <!-- 页面标题 -->
+                    <div class="page-header">
+                        <div>
+                            <h1 class="page-title">系统概览</h1>
+                            <p class="page-description">实时监控系统运行状态和关键数据指标</p>
+                        </div>
+                        <div class="header-actions">
+                            <button class="btn btn-secondary">
+                                <i class="fas fa-download mr-2"></i>
+                                导出报告
+                            </button>
+                            <button class="btn btn-primary">
+                                <i class="fas fa-refresh mr-2"></i>
+                                刷新数据
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 系统状态卡片 -->
+                    <div class="stats-grid">
+                        <!-- 总数据量 -->
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <div class="stat-info">
+                                    <p class="stat-label">总数据量</p>
+                                    <h3 class="stat-value">128.5 <span class="stat-unit">GB</span></h3>
+                                    <p class="stat-change">
+                                        <i class="fas fa-arrow-up mr-1"></i>
+                                        12.5%
+                                        <span class="text-gray-400 ml-1">较上月</span>
+                                    </p>
+                                </div>
+                                <div class="stat-icon data">
+                                    <i class="fas fa-database"></i>
+                                </div>
+                            </div>
+                            <div class="stat-progress">
+                                <div class="stat-progress-bar" style="width: 75%"></div>
+                            </div>
+                            <p class="stat-progress-label">存储使用率: 75%</p>
+                        </div>
+                        
+                        <!-- 总爬虫量 -->
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <div class="stat-info">
+                                    <p class="stat-label">总爬虫量</p>
+                                    <h3 class="stat-value">24 <span class="stat-unit">个</span></h3>
+                                    <p class="stat-change">
+                                        <i class="fas fa-check mr-1"></i>
+                                        全部运行中
+                                    </p>
+                                </div>
+                                <div class="stat-icon crawler">
+                                    <i class="fas fa-spider"></i>
+                                </div>
+                            </div>
+                            <div class="crawler-status">
+                                <div class="crawler-indicator"></div>
+                                <div class="crawler-indicator"></div>
+                                <div class="crawler-indicator"></div>
+                                <div class="crawler-indicator"></div>
+                                <div class="crawler-indicator"></div>
+                                <div class="crawler-indicator"></div>
+                                <div class="crawler-indicator"></div>
+                                <div class="crawler-indicator"></div>
+                            </div>
+                            <p class="stat-progress-label">最近活动: 2分钟前</p>
+                        </div>
+                        
+                        <!-- AI引擎状态 -->
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <div class="stat-info">
+                                    <p class="stat-label">AI引擎状态</p>
+                                    <h3 class="stat-value status-online">正常</h3>
+                                    <p class="stat-change">
+                                        <i class="fas fa-microchip mr-1"></i>
+                                        负载: 32%
+                                    </p>
+                                </div>
+                                <div class="stat-icon ai">
+                                    <i class="fas fa-brain"></i>
+                                </div>
+                            </div>
+                            <div class="stat-progress">
+                                <div class="stat-progress-bar" style="width: 32%"></div>
+                            </div>
+                            <p class="stat-progress-label">响应时间: 128ms</p>
+                        </div>
+                        
+                        <!-- 系统状态 -->
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <div class="stat-info">
+                                    <p class="stat-label">系统状态</p>
+                                    <h3 class="stat-value status-online">运行中</h3>
+                                    <p class="stat-change">
+                                        <i class="fas fa-clock mr-1"></i>
+                                        已运行: 128天
+                                    </p>
+                                </div>
+                                <div class="stat-icon system">
+                                    <i class="fas fa-server"></i>
+                                </div>
+                            </div>
+                            <div class="stat-progress">
+                                <div class="stat-progress-bar" style="width: 45%"></div>
+                            </div>
+                            <p class="stat-progress-label">CPU使用率: 45%</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 图表区域 -->
+                    <div class="charts-grid">
+                        <!-- 数据趋势图表 -->
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h3 class="chart-title">数据采集趋势</h3>
+                                <div class="chart-action">
+                                    <i class="fas fa-ellipsis-v"></i>
+                                </div>
+                            </div>
+                            <div class="chart-container" id="data-trend-chart"></div>
+                        </div>
+                        
+                        <!-- 网络状态 -->
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h3 class="chart-title">网络状态</h3>
+                                <div class="chart-action">
+                                    <i class="fas fa-ellipsis-v"></i>
+                                </div>
+                            </div>
+                            <div class="network-status">
+                                <div class="network-item">
+                                    <div class="network-info">
+                                        <div class="network-icon connected">
+                                            <i class="fas fa-wifi"></i>
+                                        </div>
+                                        <div class="network-details">
+                                            <p class="network-name">主网络</p>
+                                            <p class="network-status-text">已连接</p>
+                                        </div>
+                                    </div>
+                                    <span class="network-value">1.2 Gbps</span>
+                                </div>
+                                <div class="network-item">
+                                    <div class="network-info">
+                                        <div class="network-icon connected">
+                                            <i class="fas fa-server"></i>
+                                        </div>
+                                        <div class="network-details">
+                                            <p class="network-name">数据库连接</p>
+                                            <p class="network-status-text">正常</p>
+                                        </div>
+                                    </div>
+                                    <span class="network-value">延迟 5ms</span>
+                                </div>
+                                <div class="network-item">
+                                    <div class="network-info">
+                                        <div class="network-icon warning">
+                                            <i class="fas fa-cloud"></i>
+                                        </div>
+                                        <div class="network-details">
+                                            <p class="network-name">云服务</p>
+                                            <p class="network-status-text">响应缓慢</p>
+                                        </div>
+                                    </div>
+                                    <span class="network-value">延迟 120ms</span>
+                                </div>
+                                <div class="network-item">
+                                    <div class="network-info">
+                                        <div class="network-icon connected">
+                                            <i class="fas fa-robot"></i>
+                                        </div>
+                                        <div class="network-details">
+                                            <p class="network-name">AI服务</p>
+                                            <p class="network-status-text">正常</p>
+                                        </div>
+                                    </div>
+                                    <span class="network-value">延迟 35ms</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <script>
+        // 侧边栏切换
+        document.getElementById('toggle-sidebar').addEventListener('click', function() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('translate-x-0');
+        });
+        
+        document.getElementById('close-sidebar').addEventListener('click', function() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.remove('translate-x-0');
+        });
+        
+        // 初始化数据趋势图表
+        document.addEventListener('DOMContentLoaded', function() {
+            const chartDom = document.getElementById('data-trend-chart');
+            const myChart = echarts.init(chartDom);
+            
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'cross',
+                        label: {
+                            backgroundColor: '#6a7985'
+                        }
+                    }
+                },
+                legend: {
+                    data: ['采集数据量', '处理数据量'],
+                    textStyle: {
+                        color: '#cbd5e1'
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: [
+                    {
+                        type: 'category',
+                        boundaryGap: false,
+                        data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+                        axisLine: {
+                            lineStyle: {
+                                color: '#334155'
+                            }
+                        },
+                        axisLabel: {
+                            color: '#94a3b8'
+                        }
+                    }
+                ],
+                yAxis: [
+                    {
+                        type: 'value',
+                        axisLine: {
+                            lineStyle: {
+                                color: '#334155'
+                            }
+                        },
+                        axisLabel: {
+                            color: '#94a3b8'
+                        },
+                        splitLine: {
+                            lineStyle: {
+                                color: 'rgba(51, 65, 85, 0.5)'
+                            }
+                        }
+                    }
+                ],
+                series: [
+                    {
+                        name: '采集数据量',
+                        type: 'line',
+                        stack: 'Total',
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(14, 165, 233, 0.5)' },
+                                { offset: 1, color: 'rgba(14, 165, 233, 0.1)' }
+                            ])
+                        },
+                        emphasis: {
+                            focus: 'series'
+                        },
+                        lineStyle: {
+                            color: '#0ea5e9'
+                        },
+                        itemStyle: {
+                            color: '#0ea5e9'
+                        },
+                        data: [120, 132, 101, 134, 90, 230, 210]
+                    },
+                    {
+                        name: '处理数据量',
+                        type: 'line',
+                        stack: 'Total',
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(20, 184, 166, 0.5)' },
+                                { offset: 1, color: 'rgba(20, 184, 166, 0.1)' }
+                            ])
+                        },
+                        emphasis: {
+                            focus: 'series'
+                        },
+                        lineStyle: {
+                            color: '#14b8a6'
+                        },
+                        itemStyle: {
+                            color: '#14b8a6'
+                        },
+                        data: [220, 182, 191, 234, 290, 330, 310]
+                    }
+                ]
+            };
+            
+            myChart.setOption(option);
+            
+            // 响应式调整
+            window.addEventListener('resize', function() {
+                myChart.resize();
+            });
+        });
+    </script>
+</body>
+</html>

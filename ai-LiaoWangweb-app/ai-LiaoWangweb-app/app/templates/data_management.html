@@ -1,0 +1,460 @@
+{% extends "dashboard.html" %}
+
+{% block title %}数据管理{% endblock %}
+
+{% block content %}
+    <!-- 数据管理页面内容部分 -->
+    <div class="space-y-6" id="data-management-page">
+        <!-- 页面标题 -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+            <div>
+                <h1 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-white">数据管理</h1>
+                <p class="text-gray-400 mt-1">管理已保存的采集数据</p>
+            </div>
+        </div>
+        
+        <!-- 搜索区域 -->
+        <div class="section bg-dark-light rounded-xl p-5 border border-dark-lighter">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
+                <div class="relative w-full md:w-1/3">
+                    <input type="text" id="search-input" placeholder="搜索标题、内容或来源" class="w-full pl-10 pr-4 py-2 bg-dark border border-dark-lighter rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+                    <div class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
+                        <i class="fas fa-search"></i>
+                    </div>
+                </div>
+                <button id="search-button" class="px-4 py-2 bg-primary hover:bg-primary/90 text-sm font-medium rounded-lg transition-colors flex items-center">
+                    <i class="fas fa-search mr-2"></i>
+                    搜索
+                </button>
+            </div>
+        </div>
+        
+        <!-- 批量操作功能区 -->
+        <div class="section bg-dark-light rounded-xl p-5 border border-dark-lighter hidden" id="batch-operation-area">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <span class="text-gray-300 text-sm" id="selected-count">已选择 0 项</span>
+                    <button id="batch-delete-button" class="px-4 py-2 bg-danger hover:bg-danger/90 text-sm font-medium rounded-lg transition-colors flex items-center">
+                        <i class="fas fa-trash-alt mr-2"></i>
+                        批量删除
+                    </button>
+                    <button id="batch-ai-deep-collect-button" class="px-4 py-2 bg-primary hover:bg-primary/90 text-sm font-medium rounded-lg transition-colors flex items-center">
+                        <i class="fas fa-robot mr-2"></i>
+                        批量AI深度采集
+                    </button>
+                </div>
+                <button id="cancel-selection-button" class="px-4 py-2 bg-dark-lighter hover:bg-dark-lighter/80 text-sm font-medium rounded-lg transition-colors flex items-center">
+                    <i class="fas fa-times mr-2"></i>
+                    取消选择
+                </button>
+            </div>
+        </div>
+        
+        <!-- 数据列表 -->
+        <div class="section bg-dark-light rounded-xl p-5 border border-dark-lighter">
+            <h2 class="text-xl font-semibold text-white mb-4">已保存数据列表</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[800px]">
+                    <thead>
+                        <tr class="border-b border-dark-lighter">
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+                                <input type="checkbox" id="select-all-checkbox" class="w-4 h-4 text-primary rounded focus:ring-primary/50">
+                            </th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">图片</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">标题</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">来源</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">采集时间</th>
+                            <th class="px-4 py-3 text-right text-xs font-medium text-gray-400 uppercase tracking-wider">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-dark-lighter" id="data-list">
+                        <!-- 数据将通过JavaScript动态填充 -->
+                        <tr>
+                            <td colspan="6" class="px-4 py-8 text-center text-gray-400">
+                                <i class="fas fa-spinner fa-spin mr-2"></i>加载中...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- 分页控件 -->
+            <div class="flex items-center justify-between mt-4" id="pagination">
+                <!-- 分页将通过JavaScript动态填充 -->
+            </div>
+        </div>
+        
+        <script>
+            // 全局变量
+            let currentPage = 1;
+            let totalPages = 1;
+            let searchKeyword = '';
+            let selectedIds = [];
+            
+            // 初始化页面
+            document.addEventListener('DOMContentLoaded', function() {
+                loadData();
+                setupEventListeners();
+            });
+            
+            // 设置事件监听器
+            function setupEventListeners() {
+                // 搜索按钮点击事件
+                document.getElementById('search-button').addEventListener('click', function() {
+                    searchKeyword = document.getElementById('search-input').value;
+                    currentPage = 1;
+                    loadData();
+                });
+                
+                // 搜索输入框回车事件
+                document.getElementById('search-input').addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        searchKeyword = this.value;
+                        currentPage = 1;
+                        loadData();
+                    }
+                });
+                
+                // 全选复选框
+                document.getElementById('select-all-checkbox').addEventListener('change', function() {
+                    const isChecked = this.checked;
+                    const checkboxes = document.querySelectorAll('.result-checkbox');
+                    
+                    checkboxes.forEach(checkbox => {
+                        checkbox.checked = isChecked;
+                    });
+                    
+                    updateSelectedIds();
+                });
+                
+                // 批量删除按钮
+                document.getElementById('batch-delete-button').addEventListener('click', function() {
+                    if (selectedIds.length > 0) {
+                        if (confirm(`确定要删除选中的 ${selectedIds.length} 条数据吗？`)) {
+                            batchDelete(selectedIds);
+                        }
+                    }
+                });
+                
+                // 批量AI深度采集按钮
+                document.getElementById('batch-ai-deep-collect-button').addEventListener('click', function() {
+                    if (selectedIds.length > 0) {
+                        batchAiDeepCollect(selectedIds);
+                    }
+                });
+                
+                // 取消选择按钮
+                document.getElementById('cancel-selection-button').addEventListener('click', function() {
+                    cancelSelection();
+                });
+            }
+            
+            // 加载数据
+            function loadData() {
+                const url = `/data-management/list?search=${encodeURIComponent(searchKeyword)}&page=${currentPage}&per_page=10`;
+                
+                fetch(url)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            totalPages = data.pages;  // 更新总页数
+                            renderDataList(data.results);
+                            renderPagination(data.current_page, data.pages, data.total);
+                        } else {
+                            showError('加载数据失败: ' + data.error);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        showError('加载数据失败');
+                    });
+            }
+            
+            // 渲染数据列表
+            function renderDataList(results) {
+                const dataList = document.getElementById('data-list');
+                
+                if (results.length === 0) {
+                    dataList.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="px-4 py-8 text-center text-gray-400">
+                                <i class="fas fa-info-circle mr-2"></i>暂无数据
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                dataList.innerHTML = '';
+                
+                results.forEach(result => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-dark/50 transition-colors';
+                    
+                    // 格式化时间
+                    const collectedAt = new Date(result.collected_at).toLocaleString('zh-CN');
+                    const publishTime = result.publish_time ? new Date(result.publish_time).toLocaleString('zh-CN') : '-';
+                    
+                    tr.innerHTML = `
+                        <td class="px-4 py-3">
+                            <input type="checkbox" class="result-checkbox w-4 h-4 text-primary rounded focus:ring-primary/50" value="${result.id}">
+                        </td>
+                        <td class="px-4 py-3">
+                            ${result.image ? 
+                                `<img src="${result.image}" alt="图片" class="w-16 h-10 object-cover rounded">` : 
+                                '<span class="text-gray-400">-</span>'
+                            }
+                        </td>
+                        <td class="px-4 py-3 text-sm">
+                            <div class="max-w-md">
+                                <a href="${result.url}" target="_blank" class="text-gray-300 hover:text-primary transition-colors truncate block" title="${result.title}">${result.title}</a>
+                                <p class="text-gray-400 text-xs mt-1 line-clamp-2">${result.content || '-'}</p>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3 text-sm text-gray-300">${result.source || '-'}</td>
+                        <td class="px-4 py-3 text-sm text-gray-400">${collectedAt}</td>
+                        <td class="px-4 py-3 text-right text-sm">
+                            <div class="inline-flex space-x-2">
+                                <button onclick="deleteResult(${result.id})" class="px-3 py-1 bg-danger hover:bg-danger/90 text-white text-xs rounded-lg transition-colors">
+                                    <i class="fas fa-trash mr-1"></i>删除
+                                </button>
+                                <button onclick="aiDeepCollect(${result.id})" class="px-3 py-1 bg-primary hover:bg-primary/90 text-white text-xs rounded-lg transition-colors">
+                                    <i class="fas fa-robot mr-1"></i>AI深度采集
+                                </button>
+                            </div>
+                        </td>
+                    `;
+                    
+                    dataList.appendChild(tr);
+                });
+                
+                // 为新添加的复选框添加事件监听器
+                document.querySelectorAll('.result-checkbox').forEach(checkbox => {
+                    checkbox.addEventListener('change', updateSelectedIds);
+                });
+            }
+            
+            // 渲染分页
+            function renderPagination(currentPage, totalPages, totalItems) {
+                const pagination = document.getElementById('pagination');
+                
+                let paginationHTML = `
+                    <div class="text-sm text-gray-400">
+                        共 ${totalItems} 条记录，第 ${currentPage} / ${totalPages} 页
+                    </div>
+                    <div class="flex items-center space-x-1">
+                `;
+                
+                // 上一页按钮
+                paginationHTML += `
+                    <button onclick="changePage(${currentPage - 1})" class="px-3 py-1 rounded-lg text-sm ${currentPage === 1 ? 'bg-dark text-gray-500 cursor-not-allowed' : 'bg-dark-lighter text-gray-300 hover:bg-dark transition-colors'}">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                `;
+                
+                // 页码按钮
+                const startPage = Math.max(1, currentPage - 2);
+                const endPage = Math.min(totalPages, startPage + 4);
+                
+                for (let i = startPage; i <= endPage; i++) {
+                    paginationHTML += `
+                        <button onclick="changePage(${i})" class="px-3 py-1 rounded-lg text-sm ${i === currentPage ? 'bg-primary text-white' : 'bg-dark-lighter text-gray-300 hover:bg-dark transition-colors'}">
+                            ${i}
+                        </button>
+                    `;
+                }
+                
+                // 下一页按钮
+                paginationHTML += `
+                    <button onclick="changePage(${currentPage + 1})" class="px-3 py-1 rounded-lg text-sm ${currentPage === totalPages ? 'bg-dark text-gray-500 cursor-not-allowed' : 'bg-dark-lighter text-gray-300 hover:bg-dark transition-colors'}">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                `;
+                
+                paginationHTML += `
+                    </div>
+                `;
+                
+                pagination.innerHTML = paginationHTML;
+            }
+            
+            // 切换页码
+            function changePage(page) {
+                if (page >= 1 && page <= totalPages) {
+                    currentPage = page;
+                    loadData();
+                }
+            }
+            
+            // 更新选中的ID列表
+            function updateSelectedIds() {
+                selectedIds = [];
+                
+                document.querySelectorAll('.result-checkbox:checked').forEach(checkbox => {
+                    selectedIds.push(parseInt(checkbox.value));
+                });
+                
+                // 更新选中数量
+                document.getElementById('selected-count').textContent = `已选择 ${selectedIds.length} 项`;
+                
+                // 显示或隐藏批量操作区域
+                const batchOperationArea = document.getElementById('batch-operation-area');
+                if (selectedIds.length > 0) {
+                    batchOperationArea.classList.remove('hidden');
+                } else {
+                    batchOperationArea.classList.add('hidden');
+                }
+                
+                // 更新全选复选框状态
+                const selectAllCheckbox = document.getElementById('select-all-checkbox');
+                const totalCheckboxes = document.querySelectorAll('.result-checkbox').length;
+                
+                if (totalCheckboxes === 0) {
+                    selectAllCheckbox.checked = false;
+                    selectAllCheckbox.disabled = true;
+                } else {
+                    selectAllCheckbox.disabled = false;
+                    selectAllCheckbox.checked = selectedIds.length === totalCheckboxes;
+                }
+            }
+            
+            // 取消选择
+            function cancelSelection() {
+                document.querySelectorAll('.result-checkbox').forEach(checkbox => {
+                    checkbox.checked = false;
+                });
+                
+                document.getElementById('select-all-checkbox').checked = false;
+                selectedIds = [];
+                document.getElementById('batch-operation-area').classList.add('hidden');
+            }
+            
+            // 删除单个结果
+            function deleteResult(resultId) {
+                if (confirm('确定要删除这条数据吗？')) {
+                    fetch(`/data-management/delete/${resultId}`, {
+                        method: 'POST'
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            showSuccess('删除成功');
+                            loadData();
+                        } else {
+                            showError('删除失败: ' + data.error);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        showError('删除失败');
+                    });
+                }
+            }
+            
+            // 批量删除
+            function batchDelete(ids) {
+                fetch('/data-management/batch-delete', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ selected_ids: ids })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showSuccess(data.message);
+                        cancelSelection();
+                        loadData();
+                    } else {
+                        showError('批量删除失败: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showError('批量删除失败');
+                });
+            }
+            
+            // AI深度采集
+            function aiDeepCollect(resultId) {
+                fetch(`/data-management/ai-deep-collect/${resultId}`, {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showSuccess(data.message);
+                    } else {
+                        showError('AI深度采集失败: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showError('AI深度采集失败');
+                });
+            }
+            
+            // 批量AI深度采集
+            function batchAiDeepCollect(ids) {
+                fetch('/data-management/batch-ai-deep-collect', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ selected_ids: ids })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showSuccess(data.message);
+                    } else {
+                        showError('批量AI深度采集失败: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showError('批量AI深度采集失败');
+                });
+            }
+            
+            // 显示成功消息
+            function showSuccess(message) {
+                const alert = document.createElement('div');
+                alert.className = 'fixed top-4 right-4 p-4 bg-success/20 border border-success/30 rounded-lg text-success text-sm flex items-center z-50';
+                alert.innerHTML = `
+                    <i class="fas fa-check-circle mr-2"></i>
+                    ${message}
+                `;
+                
+                document.body.appendChild(alert);
+                
+                setTimeout(() => {
+                    alert.classList.add('opacity-0', 'transition-opacity', 'duration-500');
+                    setTimeout(() => {
+                        document.body.removeChild(alert);
+                    }, 500);
+                }, 3000);
+            }
+            
+            // 显示错误消息
+            function showError(message) {
+                const alert = document.createElement('div');
+                alert.className = 'fixed top-4 right-4 p-4 bg-danger/20 border border-danger/30 rounded-lg text-danger text-sm flex items-center z-50';
+                alert.innerHTML = `
+                    <i class="fas fa-exclamation-circle mr-2"></i>
+                    ${message}
+                `;
+                
+                document.body.appendChild(alert);
+                
+                setTimeout(() => {
+                    alert.classList.add('opacity-0', 'transition-opacity', 'duration-500');
+                    setTimeout(() => {
+                        document.body.removeChild(alert);
+                    }, 500);
+                }, 3000);
+            }
+        </script>
+    </div>
+{% endblock %}

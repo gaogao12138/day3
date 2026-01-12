@@ -1,0 +1,861 @@
+<html lang="zh-CN"><head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>
+   AI数据管理后台
+  </title>
+  <script src="https://res.gemcoder.com/js/reload.js">
+  </script>
+  <script src="https://cdn.tailwindcss.com">
+  </script>
+  <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js">
+  </script>
+  <script>tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        primary: '#0ea5e9',
+        secondary: '#14b8a6',
+        accent: '#8b5cf6',
+        dark: '#0f172a',
+        'dark-light': '#1e293b',
+        'dark-lighter': '#334155',
+        success: '#22c55e',
+        warning: '#f59e0b',
+        danger: '#ef4444',
+        info: '#3b82f6'
+      },
+      fontFamily: {
+        inter: ['Inter', 'sans-serif']
+      },
+      animation: {
+        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'float': 'float 6s ease-in-out infinite'
+      },
+      keyframes: {
+        float: {
+          '0%, 100%': {
+            transform: 'translateY(0)'
+          },
+          '50%': {
+            transform: 'translateY(-10px)'
+          }
+        }
+      }
+    }
+  }
+};</script>
+  <style type="text/tailwindcss">@layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+            .gradient-mask-b {
+                mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
+            }
+            .bg-grid {
+                background-size: 20px 20px;
+                background-image: 
+                    linear-gradient(to right, rgba(14, 165, 233, 0.1) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(14, 165, 233, 0.1) 1px, transparent 1px);
+            }
+            .glass-effect {
+                backdrop-filter: blur(10px);
+                background-color: rgba(30, 41, 59, 0.7);
+            }
+            .status-indicator {
+                position: relative;
+            }
+            .status-indicator::before {
+                content: '';
+                position: absolute;
+                top: 50%;
+                left: -10px;
+                transform: translateY(-50%);
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+            }
+            .status-online::before {
+                background-color: #22c55e;
+                box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+            }
+            .status-warning::before {
+                background-color: #f59e0b;
+                box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+            }
+            .status-offline::before {
+                background-color: #ef4444;
+                box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+            }
+            .nav-item-active {
+                @apply bg-primary/20 text-primary border-l-4 border-primary;
+            }
+            .stat-card {
+                transition: all 0.3s ease;
+            }
+            .stat-card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 10px 25px -5px rgba(14, 165, 233, 0.1), 0 10px 10px -5px rgba(14, 165, 233, 0.04);
+            }
+        }</style>
+ </head>
+ <body class="bg-dark text-gray-200 font-inter min-h-screen flex flex-col">
+  <!-- [MODULE] 7a3_主内容区域 -->
+  <div class="flex flex-col md:flex-row h-screen overflow-hidden">
+   <!-- [MODULE] 2b9_侧边导航栏 -->
+   <aside :class="isSidebarOpen ? &quot;translate-x-0&quot; : &quot;-translate-x-full&quot;" class="bg-dark-light w-full md:w-64 shrink-0 transition-all duration-300 ease-in-out z-30 transform md:translate-x-0" id="sidebar">
+    <!-- [MODULE] d1f_侧边导航栏:品牌标识 -->
+    <div class="p-4 border-b border-dark-lighter flex items-center justify-between">
+     <div class="flex items-center space-x-3">
+      <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center">
+       <i class="fas fa-brain text-white text-xl">
+       </i>
+      </div>
+      <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary hidden md:block">
+       AI数据管理系统
+      </h1>
+     </div>
+     <button class="md:hidden text-gray-400 hover:text-white" id="close-sidebar">
+      <i class="fas fa-times">
+      </i>
+     </button>
+    </div>
+    <!-- [/MODULE] d1f_侧边导航栏:品牌标识 -- 显示系统logo和名称，移动端显示关闭按钮 -->
+    <!-- [MODULE] 5c7_侧边导航栏:导航菜单 -->
+    <nav class="p-4">
+     <div class="space-y-1">
+      <p class="text-xs uppercase text-gray-500 font-semibold mb-2 px-3">
+       主导航
+      </p>
+      <a class="nav-item-active flex items-center px-3 py-3 rounded-lg text-sm font-medium" href="javascript:void(0);">
+       <i class="fas fa-tachometer-alt w-5 h-5 mr-3">
+       </i>
+       <span>
+        后台主页
+       </span>
+      </a>
+      <a class="flex items-center px-3 py-3 rounded-lg text-sm font-medium text-gray-400 hover:bg-dark-lighter hover:text-gray-200 transition-colors" href="javascript:void(0);">
+       <i class="fas fa-database w-5 h-5 mr-3">
+       </i>
+       <span>
+        采集管理
+       </span>
+      </a>
+      <a class="flex items-center px-3 py-3 rounded-lg text-sm font-medium text-gray-400 hover:bg-dark-lighter hover:text-gray-200 transition-colors" href="javascript:void(0);">
+       <i class="fas fa-spider w-5 h-5 mr-3">
+       </i>
+       <span>
+        爬虫管理
+       </span>
+      </a>
+      <a class="flex items-center px-3 py-3 rounded-lg text-sm font-medium text-gray-400 hover:bg-dark-lighter hover:text-gray-200 transition-colors" href="javascript:void(0);">
+       <i class="fas fa-table w-5 h-5 mr-3">
+       </i>
+       <span>
+        数据管理
+       </span>
+      </a>
+      <a class="flex items-center px-3 py-3 rounded-lg text-sm font-medium text-gray-400 hover:bg-dark-lighter hover:text-gray-200 transition-colors" href="javascript:void(0);">
+       <i class="fas fa-search-plus w-5 h-5 mr-3">
+       </i>
+       <span>
+        深采管理
+       </span>
+      </a>
+     </div>
+     <div class="space-y-1 mt-8">
+      <p class="text-xs uppercase text-gray-500 font-semibold mb-2 px-3">
+       AI功能
+      </p>
+      <a class="flex items-center px-3 py-3 rounded-lg text-sm font-medium text-gray-400 hover:bg-dark-lighter hover:text-gray-200 transition-colors" href="javascript:void(0);">
+       <i class="fas fa-cubes w-5 h-5 mr-3">
+       </i>
+       <span>
+        AI模型管理
+       </span>
+      </a>
+      <a class="flex items-center px-3 py-3 rounded-lg text-sm font-medium text-gray-400 hover:bg-dark-lighter hover:text-gray-200 transition-colors" href="javascript:void(0);">
+       <i class="fas fa-file-alt w-5 h-5 mr-3">
+       </i>
+       <span>
+        AI分析与报告
+       </span>
+      </a>
+      <a class="flex items-center px-3 py-3 rounded-lg text-sm font-medium text-gray-400 hover:bg-dark-lighter hover:text-gray-200 transition-colors" href="javascript:void(0);">
+       <i class="fas fa-chart-line w-5 h-5 mr-3">
+       </i>
+       <span>
+        AI数智大屏
+       </span>
+      </a>
+     </div>
+    </nav>
+    <!-- [/MODULE] 5c7_侧边导航栏:导航菜单 -- 包含主导航和AI功能两个分类的导航链接，点击可切换不同功能页面 -->
+    <!-- [MODULE] 8d2_侧边导航栏:用户信息 -->
+    <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-dark-lighter">
+     <div class="flex items-center">
+      <img alt="用户头像" class="w-10 h-10 rounded-full object-cover border-2 border-primary/30" src="https://design.gemcoder.com/api/searchImage?query=user avatar with tech style, blue tone, digital art, cyberpunk aesthetic&amp;width=40&amp;height=40">
+      <div class="ml-3">
+       <p class="text-sm font-medium">
+        管理员
+       </p>
+       <p class="text-xs text-gray-400">
+        系统管理员
+       </p>
+      </div>
+      <button class="ml-auto text-gray-400 hover:text-white">
+       <i class="fas fa-sign-out-alt">
+       </i>
+      </button>
+     </div>
+    </div>
+    <!-- [/MODULE] 8d2_侧边导航栏:用户信息 -- 显示当前登录用户的头像、名称和角色，右侧有退出登录按钮 -->
+   </aside>
+   <!-- [/MODULE] 2b9_侧边导航栏 -- 包含系统导航菜单和用户信息，支持移动端展开收起 -->
+   <!-- [MODULE] 4c1_主内容区域 -->
+   <main class="flex-1 flex flex-col overflow-hidden">
+    <!-- [MODULE] 6e5_顶部导航栏 -->
+    <header class="bg-dark-light border-b border-dark-lighter py-3 px-4 md:px-6 flex items-center justify-between z-20">
+     <div class="flex items-center">
+      <button class="mr-4 text-gray-400 hover:text-white md:hidden" id="toggle-sidebar">
+       <i class="fas fa-bars">
+       </i>
+      </button>
+      <div class="relative">
+       <span class="absolute inset-y-0 left-0 flex items-center pl-3">
+        <i class="fas fa-search text-gray-400">
+        </i>
+       </span>
+       <input class="bg-dark border border-dark-lighter rounded-lg py-2 pl-10 pr-4 text-sm w-64 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all" placeholder="搜索..." type="text">
+      </div>
+     </div>
+     <div class="flex items-center space-x-4">
+      <button class="relative text-gray-400 hover:text-white">
+       <i class="fas fa-bell">
+       </i>
+       <span class="absolute top-0 right-0 w-2 h-2 bg-primary rounded-full">
+       </span>
+      </button>
+      <button class="relative text-gray-400 hover:text-white">
+       <i class="fas fa-envelope">
+       </i>
+       <span class="absolute top-0 right-0 w-2 h-2 bg-secondary rounded-full">
+       </span>
+      </button>
+      <div class="h-6 w-px bg-dark-lighter mx-1">
+      </div>
+      <div class="flex items-center">
+       <span class="text-xs px-2 py-1 rounded-full bg-primary/20 text-primary mr-2">
+        v2.3.1
+       </span>
+       <span class="text-xs text-gray-400">
+        <i class="fas fa-server mr-1">
+        </i>
+        在线
+       </span>
+      </div>
+     </div>
+    </header>
+    <!-- [/MODULE] 6e5_顶部导航栏 -- 包含侧边栏切换按钮、搜索框、通知图标和系统版本信息 -->
+    <!-- [MODULE] 9f7_内容滚动区域 -->
+    <div class="flex-1 overflow-y-auto bg-grid p-4 md:p-6">
+     <!-- [MODULE] a1b_后台主页 -->
+     <div class="space-y-6" id="dashboard-page">
+      <!-- [MODULE] c3d_后台主页:页面标题 -->
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+       <div>
+        <h1 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-white">
+         系统概览
+        </h1>
+        <p class="text-gray-400 mt-1">
+         实时监控系统运行状态和关键数据指标
+        </p>
+       </div>
+       <div class="mt-4 md:mt-0 flex space-x-3">
+        <button class="px-4 py-2 bg-dark-light hover:bg-dark-lighter text-sm font-medium rounded-lg transition-colors flex items-center">
+         <i class="fas fa-download mr-2">
+         </i>
+         导出报告
+        </button>
+        <button class="px-4 py-2 bg-primary hover:bg-primary/90 text-sm font-medium rounded-lg transition-colors flex items-center">
+         <i class="fas fa-refresh mr-2">
+         </i>
+         刷新数据
+        </button>
+       </div>
+      </div>
+      <!-- [/MODULE] c3d_后台主页:页面标题 -- 包含页面标题、描述文字以及导出报告和刷新数据两个功能按钮 -->
+      <!-- [MODULE] e5f_后台主页:系统状态卡片 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+       <!-- [MODULE] 1g2_后台主页:系统状态卡片_总数据量 -->
+       <div class="stat-card bg-dark-light rounded-xl p-5 border border-dark-lighter">
+        <div class="flex items-start justify-between">
+         <div>
+          <p class="text-gray-400 text-sm">
+           总数据量
+          </p>
+          <h3 class="text-2xl md:text-3xl font-bold mt-1">
+           128.5
+           <span class="text-lg text-gray-400 font-normal">
+            GB
+           </span>
+          </h3>
+          <p class="text-success text-xs mt-2 flex items-center">
+           <i class="fas fa-arrow-up mr-1">
+           </i>
+           12.5%
+           <span class="text-gray-400 ml-1">
+            较上月
+           </span>
+          </p>
+         </div>
+         <div class="w-12 h-12 rounded-lg bg-primary/20 flex items-center justify-center text-primary">
+          <i class="fas fa-database text-xl">
+          </i>
+         </div>
+        </div>
+        <div class="mt-4 h-1 w-full bg-dark rounded-full overflow-hidden">
+         <div class="h-full bg-gradient-to-r from-primary to-secondary rounded-full" style="width: 75%">
+         </div>
+        </div>
+        <p class="text-xs text-gray-400 mt-2">
+         存储使用率: 75%
+        </p>
+       </div>
+       <!-- [/MODULE] 1g2_后台主页:系统状态卡片_总数据量 -- 显示系统总数据量、环比增长百分比、存储使用率进度条 -->
+       <!-- [MODULE] 3h4_后台主页:系统状态卡片_总爬虫量 -->
+       <div class="stat-card bg-dark-light rounded-xl p-5 border border-dark-lighter">
+        <div class="flex items-start justify-between">
+         <div>
+          <p class="text-gray-400 text-sm">
+           总爬虫量
+          </p>
+          <h3 class="text-2xl md:text-3xl font-bold mt-1">
+           24
+           <span class="text-lg text-gray-400 font-normal">
+            个
+           </span>
+          </h3>
+          <p class="text-success text-xs mt-2 flex items-center">
+           <i class="fas fa-check mr-1">
+           </i>
+           全部运行中
+          </p>
+         </div>
+         <div class="w-12 h-12 rounded-lg bg-secondary/20 flex items-center justify-center text-secondary">
+          <i class="fas fa-spider text-xl">
+          </i>
+         </div>
+        </div>
+        <div class="mt-4 grid grid-cols-8 gap-1">
+         <div class="h-2 bg-primary/30 rounded-full">
+         </div>
+         <div class="h-2 bg-primary/30 rounded-full">
+         </div>
+         <div class="h-2 bg-primary/30 rounded-full">
+         </div>
+         <div class="h-2 bg-primary/30 rounded-full">
+         </div>
+         <div class="h-2 bg-primary/30 rounded-full">
+         </div>
+         <div class="h-2 bg-primary/30 rounded-full">
+         </div>
+         <div class="h-2 bg-primary/30 rounded-full">
+         </div>
+         <div class="h-2 bg-primary/30 rounded-full">
+         </div>
+        </div>
+        <p class="text-xs text-gray-400 mt-2">
+         最近活动: 2分钟前
+        </p>
+       </div>
+       <!-- [/MODULE] 3h4_后台主页:系统状态卡片_总爬虫量 -- 显示系统总爬虫数量、运行状态和最近活动时间 -->
+       <!-- [MODULE] 5i6_后台主页:系统状态卡片_AI引擎状态 -->
+       <div class="stat-card bg-dark-light rounded-xl p-5 border border-dark-lighter">
+        <div class="flex items-start justify-between">
+         <div>
+          <p class="text-gray-400 text-sm">
+           AI引擎状态
+          </p>
+          <h3 class="text-2xl md:text-3xl font-bold mt-1 status-online pl-8">
+           正常
+          </h3>
+          <p class="text-success text-xs mt-2 flex items-center">
+           <i class="fas fa-microchip mr-1">
+           </i>
+           负载: 32%
+          </p>
+         </div>
+         <div class="w-12 h-12 rounded-lg bg-accent/20 flex items-center justify-center text-accent">
+          <i class="fas fa-brain text-xl">
+          </i>
+         </div>
+        </div>
+        <div class="mt-4 flex items-center space-x-2">
+         <div class="w-full bg-dark rounded-full h-1.5 overflow-hidden">
+          <div class="h-full bg-gradient-to-r from-accent to-purple-400 rounded-full" style="width: 32%">
+          </div>
+         </div>
+         <span class="text-xs font-medium whitespace-nowrap">
+          32%
+         </span>
+        </div>
+        <p class="text-xs text-gray-400 mt-2">
+         响应时间: 128ms
+        </p>
+       </div>
+       <!-- [/MODULE] 5i6_后台主页:系统状态卡片_AI引擎状态 -- 显示AI引擎运行状态、负载百分比和响应时间 -->
+       <!-- [MODULE] 7j8_后台主页:系统状态卡片_系统状态 -->
+       <div class="stat-card bg-dark-light rounded-xl p-5 border border-dark-lighter">
+        <div class="flex items-start justify-between">
+         <div>
+          <p class="text-gray-400 text-sm">
+           系统状态
+          </p>
+          <h3 class="text-2xl md:text-3xl font-bold mt-1 status-online pl-8">
+           运行中
+          </h3>
+          <p class="text-success text-xs mt-2 flex items-center">
+           <i class="fas fa-clock mr-1">
+           </i>
+           已运行: 128天
+          </p>
+         </div>
+         <div class="w-12 h-12 rounded-lg bg-success/20 flex items-center justify-center text-success">
+          <i class="fas fa-server text-xl">
+          </i>
+         </div>
+        </div>
+        <div class="mt-4 grid grid-cols-3 gap-2 text-center">
+         <div class="bg-dark rounded-lg p-2">
+          <p class="text-xs text-gray-400">
+           CPU
+          </p>
+          <p class="text-sm font-medium">
+           18%
+          </p>
+         </div>
+         <div class="bg-dark rounded-lg p-2">
+          <p class="text-xs text-gray-400">
+           内存
+          </p>
+          <p class="text-sm font-medium">
+           45%
+          </p>
+         </div>
+         <div class="bg-dark rounded-lg p-2">
+          <p class="text-xs text-gray-400">
+           网络
+          </p>
+          <p class="text-sm font-medium">
+           2.4MB/s
+          </p>
+         </div>
+        </div>
+       </div>
+       <!-- [/MODULE] 7j8_后台主页:系统状态卡片_系统状态 -- 显示系统运行状态、已运行时间以及CPU、内存和网络使用情况 -->
+      </div>
+      <!-- [/MODULE] e5f_后台主页:系统状态卡片 -- 包含总数据量、总爬虫量、AI引擎状态和系统状态四个关键指标卡片，展示系统核心运行数据 -->
+      <!-- [MODULE] 9k0_后台主页:数据图表区域 -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+       <!-- [MODULE] b2c_后台主页:数据图表区域_数据增长趋势 -->
+       <div class="lg:col-span-2 bg-dark-light rounded-xl p-5 border border-dark-lighter">
+        <div class="flex items-center justify-between mb-6">
+         <h2 class="font-semibold text-lg">
+          数据增长趋势
+         </h2>
+         <div class="flex space-x-2">
+          <button class="px-3 py-1 text-xs bg-primary/20 text-primary rounded-full">
+           日
+          </button>
+          <button class="px-3 py-1 text-xs bg-dark hover:bg-dark-lighter rounded-full transition-colors">
+           周
+          </button>
+          <button class="px-3 py-1 text-xs bg-dark hover:bg-dark-lighter rounded-full transition-colors">
+           月
+          </button>
+          <button class="px-3 py-1 text-xs bg-dark hover:bg-dark-lighter rounded-full transition-colors">
+           年
+          </button>
+         </div>
+        </div>
+        <div class="w-full h-[300px]" id="data-growth-chart">
+        </div>
+       </div>
+       <!-- [/MODULE] b2c_后台主页:数据图表区域_数据增长趋势 -- 显示系统数据增长趋势图表，支持日、周、月、年不同时间维度切换 -->
+       <!-- [MODULE] d4e_后台主页:数据图表区域_爬虫状态分布 -->
+       <div class="bg-dark-light rounded-xl p-5 border border-dark-lighter">
+        <div class="flex items-center justify-between mb-6">
+         <h2 class="font-semibold text-lg">
+          爬虫状态分布
+         </h2>
+         <button class="text-gray-400 hover:text-white">
+          <i class="fas fa-ellipsis-v">
+          </i>
+         </button>
+        </div>
+        <div class="w-full h-[300px]" id="crawler-status-chart">
+        </div>
+       </div>
+       <!-- [/MODULE] d4e_后台主页:数据图表区域_爬虫状态分布 -- 显示系统爬虫状态分布饼图，右上角有更多操作按钮 -->
+      </div>
+      <!-- [/MODULE] 9k0_后台主页:数据图表区域 -- 包含数据增长趋势和爬虫状态分布两个图表，可视化展示系统数据和爬虫状态 -->
+      <!-- [MODULE] f6g_后台主页:最近活动日志 -->
+      <div class="bg-dark-light rounded-xl p-5 border border-dark-lighter">
+       <div class="flex items-center justify-between mb-6">
+        <h2 class="font-semibold text-lg">
+         最近活动日志
+        </h2>
+        <a class="text-primary text-sm hover:underline" href="javascript:void(0);">
+         查看全部
+        </a>
+       </div>
+       <div class="overflow-x-auto">
+        <table class="w-full">
+         <thead>
+          <tr class="border-b border-dark-lighter">
+           <th class="text-left py-3 px-4 text-xs font-medium text-gray-400 uppercase tracking-wider">
+            时间
+           </th>
+           <th class="text-left py-3 px-4 text-xs font-medium text-gray-400 uppercase tracking-wider">
+            事件
+           </th>
+           <th class="text-left py-3 px-4 text-xs font-medium text-gray-400 uppercase tracking-wider">
+            状态
+           </th>
+           <th class="text-left py-3 px-4 text-xs font-medium text-gray-400 uppercase tracking-wider">
+            详情
+           </th>
+          </tr>
+         </thead>
+         <tbody class="divide-y divide-dark-lighter">
+          <tr class="hover:bg-dark transition-colors">
+           <td class="py-3 px-4 text-sm text-gray-400">
+            2023-08-15 14:32:18
+           </td>
+           <td class="py-3 px-4 text-sm">
+            AI模型训练完成
+           </td>
+           <td class="py-3 px-4 text-sm">
+            <span class="px-2 py-1 bg-success/20 text-success text-xs rounded-full">
+             成功
+            </span>
+           </td>
+           <td class="py-3 px-4 text-sm text-gray-400 max-w-xs truncate">
+            BERT模型训练完成，准确率达92.5%
+           </td>
+          </tr>
+          <tr class="hover:bg-dark transition-colors">
+           <td class="py-3 px-4 text-sm text-gray-400">
+            2023-08-15 13:45:02
+           </td>
+           <td class="py-3 px-4 text-sm">
+            数据采集任务启动
+           </td>
+           <td class="py-3 px-4 text-sm">
+            <span class="px-2 py-1 bg-primary/20 text-primary text-xs rounded-full">
+             进行中
+            </span>
+           </td>
+           <td class="py-3 px-4 text-sm text-gray-400 max-w-xs truncate">
+            电商平台商品数据采集任务已启动
+           </td>
+          </tr>
+          <tr class="hover:bg-dark transition-colors">
+           <td class="py-3 px-4 text-sm text-gray-400">
+            2023-08-15 10:18:36
+           </td>
+           <td class="py-3 px-4 text-sm">
+            爬虫任务异常
+           </td>
+           <td class="py-3 px-4 text-sm">
+            <span class="px-2 py-1 bg-warning/20 text-warning text-xs rounded-full">
+             警告
+            </span>
+           </td>
+           <td class="py-3 px-4 text-sm text-gray-400 max-w-xs truncate">
+            新闻网站爬虫访问频率过高，已自动调整
+           </td>
+          </tr>
+          <tr class="hover:bg-dark transition-colors">
+           <td class="py-3 px-4 text-sm text-gray-400">
+            2023-08-15 09:05:22
+           </td>
+           <td class="py-3 px-4 text-sm">
+            系统备份完成
+           </td>
+           <td class="py-3 px-4 text-sm">
+            <span class="px-2 py-1 bg-success/20 text-success text-xs rounded-full">
+             成功
+            </span>
+           </td>
+           <td class="py-3 px-4 text-sm text-gray-400 max-w-xs truncate">
+            系统数据备份完成，文件大小: 12.5GB
+           </td>
+          </tr>
+          <tr class="hover:bg-dark transition-colors">
+           <td class="py-3 px-4 text-sm text-gray-400">
+            2023-08-14 23:12:47
+           </td>
+           <td class="py-3 px-4 text-sm">
+            AI分析报告生成
+           </td>
+           <td class="py-3 px-4 text-sm">
+            <span class="px-2 py-1 bg-success/20 text-success text-xs rounded-full">
+             成功
+            </span>
+           </td>
+           <td class="py-3 px-4 text-sm text-gray-400 max-w-xs truncate">
+            市场趋势分析报告已生成并发送
+           </td>
+          </tr>
+         </tbody>
+        </table>
+       </div>
+      </div>
+      <!-- [/MODULE] f6g_后台主页:最近活动日志 -- 显示系统最近的活动记录表格，包含时间、事件、状态和详情信息，右上角有查看全部按钮 -->
+     </div>
+     <!-- [/MODULE] a1b_后台主页 -- 系统概览页面，展示系统运行状态、关键数据指标和活动日志 -->
+    </div>
+    <!-- [/MODULE] 9f7_内容滚动区域 -- 包含所有可滚动的主内容 -->
+   </main>
+   <!-- [/MODULE] 4c1_主内容区域 -- 包含顶部导航栏和系统概览内容 -->
+  </div>
+  <!-- [/MODULE] 7a3_主内容区域 -- 包含侧边导航栏和主内容区域，构成系统完整界面 -->
+  <!-- [JSMOD] 1a2_侧边栏交互 -->
+  <script id="sidebar-script">
+   document.addEventListener('DOMContentLoaded', function () {
+  var sidebar = document.getElementById('sidebar');
+  var toggleSidebarBtn = document.getElementById('toggle-sidebar');
+  var closeSidebarBtn = document.getElementById('close-sidebar');
+  function toggleSidebar() {
+    sidebar.classList.toggle('-translate-x-full');
+  }
+  toggleSidebarBtn.addEventListener('click', toggleSidebar);
+  closeSidebarBtn.addEventListener('click', toggleSidebar);
+
+  // 在大屏幕上点击导航项不关闭侧边栏
+  var navItems = document.querySelectorAll('#sidebar nav a');
+  navItems.forEach(function (item) {
+    item.addEventListener('click', function () {
+      // 移除所有active类
+      navItems.forEach(function (navItem) {
+        return navItem.classList.remove('nav-item-active');
+      });
+      // 给当前点击项添加active类
+      this.classList.add('nav-item-active');
+
+      // 移动端点击后关闭侧边栏
+      if (window.innerWidth < 768) {
+        toggleSidebar();
+      }
+    });
+  });
+});
+  </script>
+  <!-- [/JSMOD] 1a2_侧边栏交互 -- 实现侧边栏的展开收起功能，导航项点击切换active状态，移动端点击导航项后自动收起侧边栏 -->
+  <!-- [JSMOD] 3c4_图表初始化 -->
+  <script id="charts-script">
+   window.addEventListener('load', function () {
+  // 数据增长趋势图表
+  var dataGrowthChart = echarts.init(document.getElementById('data-growth-chart'));
+  var dataGrowthOption = {
+    color: ['#0ea5e9', '#14b8a6'],
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: {
+        type: 'shadow'
+      },
+      backgroundColor: 'rgba(30, 41, 59, 0.8)',
+      borderColor: 'rgba(14, 165, 233, 0.3)',
+      borderWidth: 1,
+      textStyle: {
+        color: '#e2e8f0'
+      }
+    },
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '3%',
+      containLabel: true
+    },
+    xAxis: {
+      type: 'category',
+      data: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+      axisLine: {
+        lineStyle: {
+          color: 'rgba(75, 85, 99, 0.3)'
+        }
+      },
+      axisLabel: {
+        color: '#94a3b8'
+      }
+    },
+    yAxis: [{
+      type: 'value',
+      name: '数据量(GB)',
+      nameTextStyle: {
+        color: '#94a3b8'
+      },
+      axisLine: {
+        lineStyle: {
+          color: 'rgba(75, 85, 99, 0.3)'
+        }
+      },
+      axisLabel: {
+        color: '#94a3b8',
+        formatter: '{value}'
+      },
+      splitLine: {
+        lineStyle: {
+          color: 'rgba(75, 85, 99, 0.1)'
+        }
+      }
+    }, {
+      type: 'value',
+      name: '增长率(%)',
+      nameTextStyle: {
+        color: '#94a3b8'
+      },
+      axisLine: {
+        show: false
+      },
+      axisLabel: {
+        color: '#94a3b8',
+        formatter: '{value}%'
+      },
+      splitLine: {
+        show: false
+      }
+    }],
+    series: [{
+      name: '数据总量',
+      type: 'bar',
+      data: [86, 92, 105, 118, 122, 128],
+      barWidth: '40%',
+      itemStyle: {
+        borderRadius: [4, 4, 0, 0]
+      }
+    }, {
+      name: '增长率',
+      type: 'line',
+      yAxisIndex: 1,
+      data: [5.2, 7.3, 14.1, 12.3, 3.4, 5.0],
+      smooth: true,
+      symbol: 'circle',
+      symbolSize: 6,
+      lineStyle: {
+        width: 2
+      },
+      itemStyle: {
+        borderWidth: 2,
+        borderColor: '#1e293b'
+      }
+    }]
+  };
+  dataGrowthChart.setOption(dataGrowthOption);
+
+  // 爬虫状态分布图表
+  var crawlerStatusChart = echarts.init(document.getElementById('crawler-status-chart'));
+var crawlerStatusOption = {
+    color: ['#22c55e', '#f59e0b', '#ef4444', '#64748b'],
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: 'rgba(30, 41, 59, 0.8)',
+      borderColor: 'rgba(14, 165, 233, 0.3)',
+      borderWidth: 1,
+      textStyle: {
+        color: '#e2e8f0'
+      },
+      formatter: '{a} <br/>{b}: {c} ({d}%)'
+    },
+    grid: {
+      left: '10%',
+      right: '10%',
+      top: '10%',
+      bottom: '20%',
+      containLabel: true
+    },
+    legend: {
+      orient: 'horizontal',
+      left: 'center',
+      bottom: 10,
+      textStyle: {
+        color: '#94a3b8'
+      },
+      itemWidth: 10,
+      itemHeight: 10,
+      padding: [0, 0, 10, 0]
+    },
+    series: [{
+      name: '爬虫状态',
+      type: 'pie',
+      radius: ['40%', '70%'],
+      avoidLabelOverlap: false,
+      itemStyle: {
+        borderRadius: 4,
+        borderColor: '#1e293b',
+        borderWidth: 2
+      },
+      label: {
+        show: false,
+        position: 'center'
+      },
+      emphasis: {
+        label: {
+          show: true,
+          fontSize: '14',
+          fontWeight: 'bold',
+          color: '#fff'
+        }
+      },
+      labelLine: {
+        show: false
+      },
+      data: [{
+        value: 18,
+        name: '运行中'
+      }, {
+        value: 4,
+        name: '暂停'
+      }, {
+        value: 1,
+        name: '错误'
+      }, {
+        value: 1,
+        name: '维护中'
+      }]
+    }]
+  };
+  crawlerStatusChart.setOption(crawlerStatusOption);
+
+  // 监听窗口大小变化，调整图表大小
+  window.addEventListener('resize', function () {
+    dataGrowthChart.resize();
+    crawlerStatusChart.resize();
+  });
+
+  // 刷新按钮点击事件
+  var refreshBtn = document.querySelector('button:has(.fa-refresh)');
+  refreshBtn.addEventListener('click', function () {
+    // 添加旋转动画
+    var icon = this.querySelector('i');
+    icon.classList.add('animate-spin');
+
+    // 模拟数据刷新
+    setTimeout(function () {
+      icon.classList.remove('animate-spin');
+      // 这里可以添加实际的数据刷新逻辑
+      alert('数据已刷新');
+    }, 1000);
+  });
+});
+  </script>
+  <!-- [/JSMOD] 3c4_图表初始化 -- 初始化数据增长趋势和爬虫状态分布两个图表，实现图表响应式调整，添加刷新按钮点击动画效果 -->
+ 
+
+</body></html>

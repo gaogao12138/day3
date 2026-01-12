@@ -1,0 +1,219 @@
+<html lang="zh-CN"><head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>
+   AI智能政企瞭望舆情数据采集与分析系统
+  </title>
+  <script src="https://res.gemcoder.com/js/reload.js">
+  </script>
+  <script src="https://cdn.tailwindcss.com">
+  </script>
+  <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js">
+  </script>
+  <script>tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        primary: '#0066CC',
+        secondary: '#00CCFF',
+        accent: '#00FFCC',
+        dark: '#0F172A',
+        'dark-light': '#1E293B',
+        'dark-lighter': '#334155'
+      },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', 'sans-serif']
+      },
+      animation: {
+        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'float': 'float 6s ease-in-out infinite'
+      },
+      keyframes: {
+        float: {
+          '0%, 100%': {
+            transform: 'translateY(0)'
+          },
+          '50%': {
+            transform: 'translateY(-10px)'
+          }
+        }
+      }
+    }
+  }
+};</script>
+  <style type="text/tailwindcss">@layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 0 0 8px rgba(0, 204, 255, 0.5);
+            }
+            .bg-grid {
+                background-size: 40px 40px;
+                background-image: 
+                    linear-gradient(to right, rgba(0, 204, 255, 0.1) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(0, 204, 255, 0.1) 1px, transparent 1px);
+            }
+            .glass {
+                background: rgba(15, 23, 42, 0.7);
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
+            }
+            .border-glow {
+                box-shadow: 0 0 15px rgba(0, 204, 255, 0.5);
+            }
+            .hover-scale {
+                transition: transform 0.3s ease;
+            }
+            .hover-scale:hover {
+                transform: scale(1.02);
+            }
+        }</style>
+ </head>
+ <body class="bg-dark text-gray-100 min-h-screen flex flex-col">
+  <!-- [MODULE] a1b_主内容区域 -->
+  <div class="flex flex-col min-h-screen">
+   <!-- [MODULE] c2d_登录页面 -->
+<div class="flex-1 flex flex-col items-center justify-center bg-grid relative overflow-hidden" data-ytextravalue="extra-0f95kx3oz">
+    <!-- [MODULE] e3f_登录页面:系统标题 -->
+    <div class="text-center mb-12 relative z-10" data-ytextravalue="extra-j73wefdqc" data-ytindex="2" data-ytoriginindex="1" data-ytparentvalue="extra-0f95kx3oz" style="opacity: 1; color: rgb(243, 244, 246); font-family: Inter, system-ui, sans-serif; font-size: 16px; font-weight: 400; font-style: normal; line-height: 24px; text-align: center; text-indent: 0px;">
+     <div class="w-20 h-20 mx-auto mb-6 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center border-glow" data-selectorname="#id-w15qm" data-ytindex="0" data-ytoriginindex="0" data-ytparentvalue="extra-j73wefdqc" style="opacity: 1; color: rgb(243, 244, 246); font-family: Inter, system-ui, sans-serif; font-size: 16px; font-weight: 400; font-style: normal; line-height: 24px; text-align: center; text-indent: 0px; place-content: center; align-items: center;">
+      <i class="fas fa-brain text-3xl text-white" style="opacity: 1;">
+      </i>
+     </div>
+     <h1 class="text-[clamp(1.8rem,4vw,2.5rem)] font-bold text-white text-shadow mb-3" data-ytindex="1" data-ytoriginindex="1" style="opacity: 1; color: rgb(255, 255, 255); font-family: Inter, system-ui, sans-serif; font-size: 40px; font-weight: 700; font-style: normal; line-height: 60px; text-align: center; text-indent: 0px;">
+      AI智能政企瞭望舆情系统
+     </h1>
+     <p class="text-gray-400 text-base" data-ytindex="2" data-ytoriginindex="3" data-ytparentvalue="extra-j73wefdqc" style="opacity: 1; color: rgb(156, 163, 175); font-family: Inter, system-ui, sans-serif; font-size: 16px; font-weight: 400; font-style: normal; line-height: 24px; text-align: center; text-indent: 0px;">
+      数据采集与分析平台
+     </p>
+    </div>
+    <!-- [/MODULE] e3f_登录页面:系统标题 -- 包含系统图标、标题和副标题 -->
+    <!-- 背景装饰元素 -->
+    <div class="absolute inset-0 overflow-hidden" data-ytextravalue="extra-pkbj534ts" data-ytindex="0" data-ytoriginindex="0" data-ytparentvalue="extra-0f95kx3oz">
+     <div class="absolute top-1/4 left-1/4 w-64 h-64 bg-primary/20 rounded-full filter blur-3xl animate-pulse-slow yt-editor" data-ytindex="0" data-ytoriginindex="0" data-ytparentvalue="extra-pkbj534ts" style="opacity: 1; color: rgb(243, 244, 246); font-family: Inter, system-ui, sans-serif; font-size: 16px; font-weight: 400; font-style: normal; line-height: 24px; text-align: start; text-indent: 0px;">
+     </div>
+     <div class="absolute bottom-1/3 right-1/3 w-96 h-96 bg-secondary/20 rounded-full filter blur-3xl animate-pulse-slow" data-ytindex="3" data-ytoriginindex="1" style="animation-delay: 1s;">
+     </div>
+     <div class="absolute top-2/3 left-1/2 w-80 h-80 bg-accent/20 rounded-full filter blur-3xl animate-pulse-slow" data-ytindex="4" data-ytoriginindex="2" style="animation-delay: 2s;">
+     </div>
+    </div>
+    <!-- 登录卡片 -->
+    <div class="glass border border-secondary/30 rounded-2xl p-8 w-full max-w-md relative z-10 hover-scale border-glow yt-editor" data-ytindex="1" data-ytoriginindex="2" data-ytparentvalue="extra-0f95kx3oz" style="opacity: 1; color: rgb(243, 244, 246); font-family: Inter, system-ui, sans-serif; font-size: 16px; font-weight: 400; font-style: normal; line-height: 24px; text-align: start; text-indent: 0px;">
+     <!-- [MODULE] g4h_登录页面:登录表单 -->
+     <form class="space-y-6" id="loginForm">
+      <div>
+       <label class="block text-sm font-medium text-gray-300 mb-1" for="username">
+        用户名
+       </label>
+       <div class="relative">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+         <i class="fas fa-user text-gray-400">
+         </i>
+        </div>
+        <input class="w-full pl-10 pr-4 py-3 bg-dark-light border border-gray-700 rounded-lg focus:ring-2 focus:ring-secondary focus:border-secondary transition-all outline-none text-gray-100" id="username" name="username" placeholder="请输入用户名" required="" style="" type="text">
+       </div>
+      </div>
+      <div>
+       <label class="block text-sm font-medium text-gray-300 mb-1" for="password">
+        密码
+       </label>
+       <div class="relative">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+         <i class="fas fa-lock text-gray-400">
+         </i>
+        </div>
+        <input class="w-full pl-10 pr-10 py-3 bg-dark-light border border-gray-700 rounded-lg focus:ring-2 focus:ring-secondary focus:border-secondary transition-all outline-none text-gray-100" id="password" name="password" placeholder="请输入密码" required="" type="password">
+        <button class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-white transition-colors" id="togglePassword" type="button">
+         <i class="fas fa-eye-slash">
+         </i>
+        </button>
+       </div>
+      </div>
+      <div class="flex items-center justify-between" style="">
+       <div class="flex items-center">
+        <input class="h-4 w-4 text-secondary focus:ring-secondary border-gray-600 rounded" id="remember" name="remember" type="checkbox">
+        <label class="ml-2 block text-sm text-gray-400" for="remember">
+         记住我
+        </label>
+       </div>
+       <a class="text-sm text-secondary hover:text-accent transition-colors" href="javascript:void(0);">
+        忘记密码?
+       </a>
+      </div>
+      <button class="w-full bg-gradient-to-r from-primary to-secondary text-white py-3 px-4 rounded-lg font-medium hover:opacity-90 transition-opacity flex items-center justify-center" type="submit">
+       <span>
+        登录
+       </span>
+       <i class="fas fa-arrow-right ml-2">
+       </i>
+      </button>
+     </form>
+     <!-- [/MODULE] g4h_登录页面:登录表单 -- 包含用户名输入框、密码输入框(带显示/隐藏密码功能)、记住我选项、忘记密码链接和登录按钮 -->
+     <!-- [MODULE] i5j_登录页面:底部信息 -->
+     <div class="mt-8 text-center text-gray-500 text-xs">
+      <p>
+       © 2023 AI智能政企瞭望舆情数据采集与分析系统. 保留所有权利.
+      </p>
+     </div>
+     <!-- [/MODULE] i5j_登录页面:底部信息 -- 包含版权信息 -->
+    </div>
+   </div>
+   <!-- [/MODULE] c2d_登录页面 -- 系统登录功能，包含系统标题、登录表单和底部信息 -->
+  </div>
+  <!-- [/MODULE] a1b_主内容区域 -- 包含登录页面 -->
+  <!-- [JSMOD] k6l_登录功能 -->
+  <script id="loginScript">
+   document.addEventListener('DOMContentLoaded', function () {
+  // 密码显示/隐藏切换
+  var togglePassword = document.getElementById('togglePassword');
+  var passwordInput = document.getElementById('password');
+  togglePassword.addEventListener('click', function () {
+    var type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+    passwordInput.setAttribute('type', type);
+
+    // 切换图标
+    this.querySelector('i').classList.toggle('fa-eye');
+    this.querySelector('i').classList.toggle('fa-eye-slash');
+  });
+
+  // 登录表单提交
+  var loginForm = document.getElementById('loginForm');
+  loginForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var username = document.getElementById('username').value;
+    var password = document.getElementById('password').value;
+    var remember = document.getElementById('remember').checked;
+
+    // 简单的表单验证
+    if (!username || !password) {
+      alert('请输入用户名和密码');
+      return;
+    }
+
+    // 模拟登录请求
+    console.log('登录信息:', {
+      username: username,
+      password: password,
+      remember: remember
+    });
+
+    // 这里可以添加实际的登录逻辑，如API调用等
+    // 登录成功后跳转到后台主页
+    alert('登录成功！即将跳转到后台主页');
+    window.location.href = 'javascript:void(0);'; // 实际应用中应替换为后台主页URL
+  });
+
+  // 添加键盘事件，按Enter键提交表单
+  document.addEventListener('keypress', function (e) {
+    if (e.key === 'Enter') {
+      loginForm.dispatchEvent(new Event('submit'));
+    }
+  });
+});
+  </script>
+  <!-- [/JSMOD] k6l_登录功能 -- 处理密码显示/隐藏切换、表单提交验证和登录逻辑 -->
+ 
+
+</body></html>

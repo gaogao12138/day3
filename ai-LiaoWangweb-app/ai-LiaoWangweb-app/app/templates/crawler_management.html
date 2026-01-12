@@ -1,0 +1,313 @@
+<!-- 爬虫管理页面内容部分 -->
+<div class="space-y-6" id="crawler-management-page">
+    <!-- 页面标题 -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+        <div>
+            <h1 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-white">爬虫管理</h1>
+            <p class="text-gray-400 mt-1">管理爬虫源配置与测试爬虫功能</p>
+        </div>
+    </div>
+    
+    <!-- 添加爬虫源表单 -->
+    <div class="section bg-dark-light rounded-xl p-5 border border-dark-lighter">
+        <h2 class="text-xl font-semibold text-white mb-4">添加爬虫源</h2>
+        <form id="add-crawler-form" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="space-y-2">
+                    <label for="name" class="block text-sm font-medium text-gray-300">名称</label>
+                    <input type="text" id="name" name="name" required class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+                </div>
+                <div class="space-y-2">
+                    <label for="module_path" class="block text-sm font-medium text-gray-300">模块路径</label>
+                    <input type="text" id="module_path" name="module_path" required class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+                </div>
+            </div>
+            <div class="space-y-2">
+                <label for="description" class="block text-sm font-medium text-gray-300">描述</label>
+                <textarea id="description" name="description" rows="3" class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"></textarea>
+            </div>
+            <div class="space-y-2">
+                <label for="config" class="block text-sm font-medium text-gray-300">配置 (JSON格式)</label>
+                <textarea id="config" name="config" rows="4" placeholder='{"search": {"base_url": "...", "timeout": 15}, "headers": {...}}' class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"></textarea>
+            </div>
+            <div class="flex items-center">
+                <input type="checkbox" id="is_active" name="is_active" checked class="w-4 h-4 text-primary rounded focus:ring-primary/50">
+                <label for="is_active" class="ml-2 text-sm text-gray-300">启用</label>
+            </div>
+            <div class="flex justify-end">
+                <button type="submit" class="px-4 py-2 bg-primary hover:bg-primary/90 text-sm font-medium rounded-lg transition-colors flex items-center">
+                    <i class="fas fa-plus mr-2"></i>
+                    添加爬虫源
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- 爬虫源列表 -->
+    <div class="section bg-dark-light rounded-xl p-5 border border-dark-lighter">
+        <h2 class="text-xl font-semibold text-white mb-4">爬虫源列表</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[640px]">
+                <thead>
+                    <tr class="border-b border-dark-lighter">
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">ID</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">名称</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">描述</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">模块路径</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">状态</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-400 uppercase tracking-wider">操作</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-dark-lighter">
+                    {% for source in crawler_sources %}
+                    <tr class="hover:bg-dark/50 transition-colors">
+                        <td class="px-4 py-3 text-sm text-gray-300">{{ source.id }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-300">{{ source.name }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-400">{{ source.description or '-' }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-400">{{ source.module_path }}</td>
+                        <td class="px-4 py-3 text-sm">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {% if source.is_active %}bg-success/20 text-success{% else %}bg-danger/20 text-danger{% endif %}">
+                                {% if source.is_active %}启用{% else %}禁用{% endif %}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-right text-sm">
+                            <div class="inline-flex space-x-2">
+                                <button onclick="editCrawler({{ source.id }})" class="px-3 py-1 bg-secondary hover:bg-secondary/90 text-white text-xs rounded-lg transition-colors">
+                                    <i class="fas fa-edit mr-1"></i>编辑
+                                </button>
+                                <button onclick="deleteCrawler({{ source.id }})" class="px-3 py-1 bg-danger hover:bg-danger/90 text-white text-xs rounded-lg transition-colors">
+                                    <i class="fas fa-trash mr-1"></i>删除
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- 测试爬虫 -->
+    <div class="section bg-dark-light rounded-xl p-5 border border-dark-lighter">
+        <h2 class="text-xl font-semibold text-white mb-4">测试爬虫</h2>
+        <form id="test-crawler-form" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="space-y-2">
+                    <label for="crawler_type" class="block text-sm font-medium text-gray-300">爬虫类型</label>
+                    <select id="crawler_type" name="crawler_type" required class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+                        {% for crawler in available_crawlers %}
+                        <option value="{{ crawler }}">{{ crawler }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="space-y-2">
+                    <label for="keyword" class="block text-sm font-medium text-gray-300">搜索关键字</label>
+                    <input type="text" id="keyword" name="keyword" value="Python" required class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-2">
+                        <label for="page" class="block text-sm font-medium text-gray-300">页码</label>
+                        <input type="number" id="page" name="page" value="1" min="1" required class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+                    </div>
+                    <div class="space-y-2">
+                        <label for="count" class="block text-sm font-medium text-gray-300">结果数量</label>
+                        <input type="number" id="count" name="count" value="3" min="1" required class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end">
+                <button type="submit" class="px-4 py-2 bg-primary hover:bg-primary/90 text-sm font-medium rounded-lg transition-colors flex items-center">
+                    <i class="fas fa-play mr-2"></i>
+                    测试爬虫
+                </button>
+            </div>
+        </form>
+        <div id="test-result" class="test-result mt-4 bg-dark rounded-lg p-4 hidden">
+            <!-- 测试结果将在这里显示 -->
+        </div>
+    </div>
+    
+    <!-- 编辑模态框 -->
+    <div id="edit-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-dark-light rounded-xl p-6 border border-dark-lighter w-full max-w-lg">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-white">编辑爬虫源</h3>
+                <button class="text-gray-400 hover:text-white" onclick="closeModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="edit-crawler-form" class="space-y-4">
+                <input type="hidden" id="edit-id">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-2">
+                        <label for="edit-name" class="block text-sm font-medium text-gray-300">名称</label>
+                        <input type="text" id="edit-name" name="name" required class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+                    </div>
+                    <div class="space-y-2">
+                        <label for="edit-module_path" class="block text-sm font-medium text-gray-300">模块路径</label>
+                        <input type="text" id="edit-module_path" name="module_path" required class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <label for="edit-description" class="block text-sm font-medium text-gray-300">描述</label>
+                    <textarea id="edit-description" name="description" rows="3" class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"></textarea>
+                </div>
+                <div class="space-y-2">
+                    <label for="edit-config" class="block text-sm font-medium text-gray-300">配置 (JSON格式)</label>
+                    <textarea id="edit-config" name="config" rows="4" class="w-full px-4 py-2 bg-dark border border-dark-lighter rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"></textarea>
+                </div>
+                <div class="flex items-center">
+                    <input type="checkbox" id="edit-is_active" name="is_active" class="w-4 h-4 text-primary rounded focus:ring-primary/50">
+                    <label for="edit-is_active" class="ml-2 text-sm text-gray-300">启用</label>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" class="px-4 py-2 bg-primary hover:bg-primary/90 text-sm font-medium rounded-lg transition-colors flex items-center">
+                        <i class="fas fa-save mr-2"></i>
+                        保存修改
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        // 添加爬虫源
+        document.getElementById('add-crawler-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            
+            fetch('/crawler/add', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // 显示成功消息
+                    const alert = document.createElement('div');
+                    alert.className = 'mb-4 p-3 bg-success/20 border border-success/30 rounded-lg text-success text-sm';
+                    alert.textContent = data.message;
+                    this.parentNode.insertBefore(alert, this);
+                    
+                    // 重置表单
+                    this.reset();
+                    
+                    // 3秒后刷新页面
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1500);
+                } else {
+                    // 显示错误消息
+                    const alert = document.createElement('div');
+                    alert.className = 'mb-4 p-3 bg-danger/20 border border-danger/30 rounded-lg text-danger text-sm';
+                    alert.textContent = data.error;
+                    this.parentNode.insertBefore(alert, this);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
+        });
+        
+        // 测试爬虫
+        document.getElementById('test-crawler-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const resultDiv = document.getElementById('test-result');
+            
+            resultDiv.classList.add('hidden');
+            resultDiv.innerHTML = '';
+            
+            fetch('/crawler/test', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                resultDiv.classList.remove('hidden');
+                
+                if (data.success) {
+                    if (data.results.length === 0) {
+                        resultDiv.innerHTML = '<p class="text-gray-400">没有找到结果</p>';
+                    } else {
+                        data.results.forEach((result, index) => {
+                            const item = document.createElement('div');
+                            item.className = 'mb-4 p-4 bg-dark-lighter rounded-lg';
+                            item.innerHTML = `
+                                <h4 class="text-white font-medium mb-2">结果 ${index + 1}: ${result['标题']}</h4>
+                                <p class="text-gray-400 text-sm mb-1"><strong>摘要:</strong> ${result['摘要']}</p>
+                                <p class="text-gray-400 text-sm mb-1"><strong>来源:</strong> ${result['来源']}</p>
+                                <p class="text-gray-400 text-sm"><strong>封面:</strong> ${result['封面']}</p>
+                            `;
+                            resultDiv.appendChild(item);
+                        });
+                    }
+                } else {
+                    resultDiv.innerHTML = `<div class="p-3 bg-danger/20 border border-danger/30 rounded-lg text-danger text-sm">${data.error}</div>`;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                resultDiv.classList.remove('hidden');
+                resultDiv.innerHTML = '<div class="p-3 bg-danger/20 border border-danger/30 rounded-lg text-danger text-sm">测试失败</div>';
+            });
+        });
+        
+        // 编辑爬虫源
+        function editCrawler(id) {
+            // 这里可以添加获取爬虫源详情的逻辑
+            // 为了简化，这里直接打开模态框
+            const modal = document.getElementById('edit-modal');
+            modal.classList.remove('hidden');
+        }
+        
+        // 删除爬虫源
+        function deleteCrawler(id) {
+            if (confirm('确定要删除这个爬虫源吗？')) {
+                fetch(`/crawler/delete/${id}`, {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // 显示成功消息
+                        const alert = document.createElement('div');
+                        alert.className = 'mb-4 p-3 bg-success/20 border border-success/30 rounded-lg text-success text-sm';
+                        alert.textContent = data.message;
+                        document.querySelector('.section h2').parentNode.insertBefore(alert, document.querySelector('.section table'));
+                        
+                        // 3秒后刷新页面
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 1500);
+                    } else {
+                        // 显示错误消息
+                        const alert = document.createElement('div');
+                        alert.className = 'mb-4 p-3 bg-danger/20 border border-danger/30 rounded-lg text-danger text-sm';
+                        alert.textContent = data.error;
+                        document.querySelector('.section h2').parentNode.insertBefore(alert, document.querySelector('.section table'));
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                });
+            }
+        }
+        
+        // 关闭模态框
+        function closeModal() {
+            const modal = document.getElementById('edit-modal');
+            modal.classList.add('hidden');
+        }
+        
+        // 点击模态框外部关闭
+        window.addEventListener('click', function(event) {
+            const modal = document.getElementById('edit-modal');
+            if (event.target == modal) {
+                modal.classList.add('hidden');
+            }
+        });
+    </script>
+</div>
